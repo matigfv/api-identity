@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-11-29
+
+### Added
+- Default workspace per (user, calling app). New table `default_workspaces` (migration
+  `012__create_default_workspaces.sql`, `UNIQUE(user_id, api_id)`, all FKs `ON DELETE CASCADE`) —
+  a reintroduction of the table dropped in migration 005, now keyed by `api_id`. The calling app
+  is the JWT `app` claim, same as onboarding.
+- `PUT /v1/workspaces/default` with `{ "workspaceId": n }` — sets the caller's default workspace
+  for the calling app (upsert). 404 if the caller isn't a member of that workspace.
+- `UserMe.metadata.defaultWorkspaceId` (nullable) on `GET /v1/users/me` — the caller's default
+  workspace for the calling app. `null` when none was chosen, and for unregistered users.
+- `WorkspaceMemberDTO.metadata.isDefault` on `GET /v1/workspaces/members` — true on the caller's
+  default workspace for the calling app.
+
+### Changed
+- Leaving a workspace or being removed from it deletes the user's default-workspace rows for that
+  workspace (across all apps), since membership rows are hard-deleted and the FK cascade doesn't
+  cover that case.
+
+### Removed
+- Unused `WorkspaceService.getWorkspaceMembers(Long workspaceId)` (no callers).
+
 ## [1.10.0] - 2026-09-02
 
 ### Added
