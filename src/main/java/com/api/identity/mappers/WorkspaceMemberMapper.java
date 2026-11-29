@@ -11,15 +11,15 @@ import java.util.stream.Collectors;
 @Component
 public class WorkspaceMemberMapper {
 
-    public List<WorkspaceMemberDTO> toDTO(List<WorkspaceMember> workspaceMembers, Long userId) {
+    public List<WorkspaceMemberDTO> toDTO(List<WorkspaceMember> workspaceMembers, Long userId, Long defaultWorkspaceId) {
         return workspaceMembers.stream()
                 .collect(Collectors.groupingBy(m -> m.getWorkspace().getId(), LinkedHashMap::new, Collectors.toList()))
                 .values().stream()
-                .map(members -> toWorkspaceMemberDTO(members, userId))
+                .map(members -> toWorkspaceMemberDTO(members, userId, defaultWorkspaceId))
                 .toList();
     }
 
-    private WorkspaceMemberDTO toWorkspaceMemberDTO(List<WorkspaceMember> members, Long userId) {
+    private WorkspaceMemberDTO toWorkspaceMemberDTO(List<WorkspaceMember> members, Long userId, Long defaultWorkspaceId) {
         var self = members.stream()
                 .filter(m -> m.getUser().getId().equals(userId))
                 .findFirst()
@@ -36,6 +36,7 @@ public class WorkspaceMemberMapper {
                                         m.getUser().getId(), m.getUser().getEmail(), m.getRole()))
                                 .toList(),
                         self.getRole(),
-                        self.getJoinedAt()));
+                        self.getJoinedAt(),
+                        workspace.getId().equals(defaultWorkspaceId)));
     }
 }

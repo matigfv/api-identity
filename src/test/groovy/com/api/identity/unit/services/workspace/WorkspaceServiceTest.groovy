@@ -12,6 +12,7 @@ import com.api.identity.mappers.WorkspaceMemberMapper
 import com.api.identity.records.admin.AdminWorkspaceSummaryDTO
 import com.api.identity.records.audit.AuditLogDTO
 import com.api.identity.records.workspaces.WorkspaceDTO
+import com.api.identity.repositories.DefaultWorkspaceRepository
 import com.api.identity.repositories.WorkspaceMemberRepository
 import com.api.identity.repositories.WorkspaceRepository
 import com.api.identity.services.audit.AuditLogService
@@ -30,6 +31,7 @@ class WorkspaceServiceTest extends Specification {
     UserService userService = Mock(UserService)
     WorkspaceMembershipService workspaceMembershipService = Mock(WorkspaceMembershipService)
     AuditLogService auditLogService = Mock(AuditLogService)
+    DefaultWorkspaceRepository defaultWorkspaceRepository = Mock(DefaultWorkspaceRepository)
 
     WorkspaceService service = new WorkspaceService(
             workspaceRepository,
@@ -39,10 +41,43 @@ class WorkspaceServiceTest extends Specification {
             adminWorkspaceMapper,
             userService,
             workspaceMembershipService,
-            auditLogService)
+            auditLogService,
+            defaultWorkspaceRepository)
 
     def owner = User.builder().id(1L).email("owner@example.com").build()
     def workspace = Workspace.builder().id(10L).name("Casa").build()
+
+    def "getWorkspaceMembers - passes the caller's default workspace id for the calling app to the mapper"() {
+        given:
+        def membership = WorkspaceMember.builder()
+                .id(5L).workspace(workspace).user(owner).role(WorkspaceRole.OWNER).build()
+        def expected = []
+        userService.getAuthenticatedUser() >> owner
+        workspaceMemberRepository.findByWorkspaceOwnerOrMember(1L) >> [membership]
+        defaultWorkspaceRepository.findWorkspaceIdByUserIdAndApiName(1L, "api-movements") >> Optional.of(10L)
+
+        when:
+        def result = service.getWorkspaceMembers("api-movements")
+
+        then:
+        1 * workspaceMemberMapper.toDTO([membership], 1L, 10L) >> expected
+        result.is(expected)
+    }
+
+    def "getWorkspaceMembers - passes a null default workspace id when the caller has none for the app"() {
+        given:
+        def membership = WorkspaceMember.builder()
+                .id(5L).workspace(workspace).user(owner).role(WorkspaceRole.OWNER).build()
+        userService.getAuthenticatedUser() >> owner
+        workspaceMemberRepository.findByWorkspaceOwnerOrMember(1L) >> [membership]
+        defaultWorkspaceRepository.findWorkspaceIdByUserIdAndApiName(1L, "api-keep") >> Optional.empty()
+
+        when:
+        service.getWorkspaceMembers("api-keep")
+
+        then:
+        1 * workspaceMemberMapper.toDTO([membership], 1L, null) >> []
+    }
 
     def "leaveWorkspace - removes the membership and records a MEMBER_LEFT audit entry"() {
         given:

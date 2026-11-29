@@ -107,7 +107,8 @@ public class WorkspaceController {
     @Operation(
             summary = "Obtener miembros de mis workspaces",
             description = "Devuelve todos los WorkspaceMember de los workspaces donde el usuario autenticado "
-                    + "es owner o miembro.",
+                    + "es owner o miembro. Cada elemento marca con metadata.isDefault cuál es el workspace "
+                    + "por defecto del usuario para la app que llama (claim 'app' del token).",
             responses = {
                     @ApiResponse(
                             responseCode = "200",
@@ -121,8 +122,8 @@ public class WorkspaceController {
     )
     @GetMapping("/members")
     @ResponseStatus(HttpStatus.OK)
-    public List<WorkspaceMemberDTO> getWorkspaceMembers() {
-        return workspaceService.getWorkspaceMembers();
+    public List<WorkspaceMemberDTO> getWorkspaceMembers(@AuthenticationPrincipal Jwt jwt) {
+        return workspaceService.getWorkspaceMembers(sourceServiceResolver.resolve(jwt));
     }
 
     @Operation(

@@ -24,7 +24,7 @@ class WorkspaceMemberMapperTest extends Specification {
                 .id(101L).workspace(workspace).user(collaborator).role(WorkspaceRole.COLLABORATOR).joinedAt(LocalDateTime.now()).build()
 
         when:
-        def result = mapper.toDTO([ownerMembership, collaboratorMembership], 10L)
+        def result = mapper.toDTO([ownerMembership, collaboratorMembership], 10L, null)
 
         then:
         result.size() == 1
@@ -46,9 +46,38 @@ class WorkspaceMemberMapperTest extends Specification {
                 .id(102L).workspace(workspace).user(caller).role(WorkspaceRole.READ_ONLY).build()
 
         when:
-        def result = mapper.toDTO([ownerMembership, callerMembership], 12L)
+        def result = mapper.toDTO([ownerMembership, callerMembership], 12L, null)
 
         then:
         result[0].metadata().role() == WorkspaceRole.READ_ONLY
+    }
+
+    def "toDTO - flags isDefault only on the workspace matching the default workspace id"() {
+        given:
+        def casa = Workspace.builder().id(1L).name("Casa").build()
+        def trabajo = Workspace.builder().id(2L).name("Trabajo").build()
+        def caller = User.builder().id(10L).email("caller@example.com").build()
+        def inCasa = WorkspaceMember.builder().id(100L).workspace(casa).user(caller).role(WorkspaceRole.OWNER).build()
+        def inTrabajo = WorkspaceMember.builder().id(101L).workspace(trabajo).user(caller).role(WorkspaceRole.COLLABORATOR).build()
+
+        when:
+        def result = mapper.toDTO([inCasa, inTrabajo], 10L, 2L)
+
+        then:
+        !result[0].metadata().isDefault()
+        result[1].metadata().isDefault()
+    }
+
+    def "toDTO - no workspace is flagged as default when there is no default workspace id"() {
+        given:
+        def casa = Workspace.builder().id(1L).name("Casa").build()
+        def caller = User.builder().id(10L).email("caller@example.com").build()
+        def inCasa = WorkspaceMember.builder().id(100L).workspace(casa).user(caller).role(WorkspaceRole.OWNER).build()
+
+        when:
+        def result = mapper.toDTO([inCasa], 10L, null)
+
+        then:
+        !result[0].metadata().isDefault()
     }
 }

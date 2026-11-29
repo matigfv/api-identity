@@ -11,6 +11,7 @@ import com.api.identity.records.admin.AdminWorkspaceSummaryDTO;
 import com.api.identity.records.audit.AuditLogDTO;
 import com.api.identity.records.workspaces.WorkspaceDTO;
 import com.api.identity.records.workspaces.WorkspaceMemberDTO;
+import com.api.identity.repositories.DefaultWorkspaceRepository;
 import com.api.identity.repositories.WorkspaceMemberRepository;
 import com.api.identity.repositories.WorkspaceRepository;
 import com.api.identity.services.audit.AuditLogService;
@@ -37,23 +38,16 @@ public class WorkspaceService {
     private final UserService userService;
     private final WorkspaceMembershipService workspaceMembershipService;
     private final AuditLogService auditLogService;
+    private final DefaultWorkspaceRepository defaultWorkspaceRepository;
 
     @Transactional(readOnly = true)
-    public List<WorkspaceMemberDTO> getWorkspaceMembers() {
+    public List<WorkspaceMemberDTO> getWorkspaceMembers(String api) {
         var user = userService.getAuthenticatedUser();
+        var defaultWorkspaceId = defaultWorkspaceRepository.findWorkspaceIdByUserIdAndApiName(user.getId(), api)
+                .orElse(null);
 
         return workspaceMemberMapper.toDTO(
-                workspaceMemberRepository.findByWorkspaceOwnerOrMember(user.getId()), user.getId());
-    }
-
-    @Transactional(readOnly = true)
-    public WorkspaceMemberDTO getWorkspaceMembers(Long workspaceId) {
-        var user = userService.getAuthenticatedUser();
-        workspaceMembershipService.verifyMembership(workspaceId, user.getId());
-
-        return workspaceMemberMapper.toDTO(
-                        workspaceMemberRepository.findByWorkspaceId(workspaceId), user.getId())
-                .getFirst();
+                workspaceMemberRepository.findByWorkspaceOwnerOrMember(user.getId()), user.getId(), defaultWorkspaceId);
     }
 
     @Transactional

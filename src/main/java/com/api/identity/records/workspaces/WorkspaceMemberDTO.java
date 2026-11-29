@@ -15,7 +15,9 @@ public record WorkspaceMemberDTO(
     public record Metadata(
             List<MemberDetail> memberDetails,
             WorkspaceRole role,
-            LocalDateTime joinedAt) implements Serializable {
+            LocalDateTime joinedAt,
+            /** True if this is the caller's default workspace for the calling app. */
+            boolean isDefault) implements Serializable {
     }
 
     /**
