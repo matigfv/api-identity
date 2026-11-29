@@ -39,3 +39,6 @@ out/
 ### Archify / ATL ###
 .archify/
 .atl/
+
+### ODD task tracking ###
+odd/
