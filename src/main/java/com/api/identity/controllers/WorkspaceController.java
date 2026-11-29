@@ -2,6 +2,7 @@ package com.api.identity.controllers;
 
 import com.api.identity.records.audit.AuditLogDTO;
 import com.api.identity.records.workspaces.AddWorkspaceRecord;
+import com.api.identity.records.workspaces.DefaultWorkspaceDTO;
 import com.api.identity.records.workspaces.SetDefaultWorkspaceDTO;
 import com.api.identity.records.workspaces.WorkspaceAdded;
 import com.api.identity.records.workspaces.WorkspaceDTO;
@@ -32,6 +33,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -102,6 +104,27 @@ public class WorkspaceController {
     @ResponseStatus(HttpStatus.OK)
     public void setDefaultWorkspace(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody SetDefaultWorkspaceDTO dto) {
         defaultWorkspaceService.setDefault(sourceServiceResolver.resolve(jwt), dto.workspaceId());
+    }
+
+    @Operation(
+            summary = "Obtener workspaces por defecto",
+            description = "Devuelve los workspaces por defecto del usuario autenticado en cualquier app, no solo "
+                    + "la que llama. Con el parámetro 'api' filtra por esa app; sin él devuelve uno por app.",
+            responses = {
+                    @ApiResponse(
+                            responseCode = "200",
+                            description = "Workspaces por defecto obtenidos",
+                            content = @Content(
+                                    mediaType = "application/json",
+                                    schema = @Schema(implementation = DefaultWorkspaceDTO.class)
+                            )
+                    )
+            }
+    )
+    @GetMapping("/defaults")
+    @ResponseStatus(HttpStatus.OK)
+    public List<DefaultWorkspaceDTO> getDefaultWorkspaces(@RequestParam(required = false) String api) {
+        return defaultWorkspaceService.getDefaults(api);
     }
 
     @Operation(

@@ -6,6 +6,7 @@ import com.api.identity.entities.User
 import com.api.identity.entities.Workspace
 import com.api.identity.exceptions.EntityNotFoundException
 import com.api.identity.repositories.DefaultWorkspaceRepository
+import com.api.identity.records.workspaces.DefaultWorkspaceDTO
 import com.api.identity.repositories.WorkspaceRepository
 import com.api.identity.services.api.ApiService
 import com.api.identity.services.user.UserService
@@ -71,5 +72,54 @@ class DefaultWorkspaceServiceTest extends Specification {
         then:
         thrown(EntityNotFoundException)
         0 * defaultWorkspaceRepository.save(_)
+    }
+
+    def "getDefaults - returns every app's default of the authenticated user only"() {
+        given:
+        def rows = [new DefaultWorkspaceDTO("keep", 5L), new DefaultWorkspaceDTO("movements", 10L)]
+        userService.getAuthenticatedUser() >> user
+
+        when:
+        def result = service.getDefaults(null)
+
+        then:
+        1 * defaultWorkspaceRepository.findDefaultsByUserId(1L) >> rows
+        0 * defaultWorkspaceRepository.findDefaultsByUserIdAndApiName(*_)
+        result == rows
+    }
+
+    def "getDefaults - filters by app when api is given"() {
+        given:
+        userService.getAuthenticatedUser() >> user
+
+        when:
+        def result = service.getDefaults("movements")
+
+        then:
+        1 * defaultWorkspaceRepository.findDefaultsByUserIdAndApiName(1L, "movements") >>
+                [new DefaultWorkspaceDTO("movements", 10L)]
+        0 * defaultWorkspaceRepository.findDefaultsByUserId(_)
+        result == [new DefaultWorkspaceDTO("movements", 10L)]
+    }
+
+    def "getDefaults - blank api is treated as absent"() {
+        given:
+        userService.getAuthenticatedUser() >> user
+
+        when:
+        def result = service.getDefaults("  ")
+
+        then:
+        1 * defaultWorkspaceRepository.findDefaultsByUserId(1L) >> []
+        result == []
+    }
+
+    def "getDefaults - empty list when the user has no defaults"() {
+        given:
+        userService.getAuthenticatedUser() >> user
+        defaultWorkspaceRepository.findDefaultsByUserIdAndApiName(1L, "keep") >> []
+
+        expect:
+        service.getDefaults("keep") == []
     }
 }
