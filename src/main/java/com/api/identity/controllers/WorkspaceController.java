@@ -2,11 +2,14 @@ package com.api.identity.controllers;
 
 import com.api.identity.records.audit.AuditLogDTO;
 import com.api.identity.records.workspaces.AddWorkspaceRecord;
+import com.api.identity.records.workspaces.SetDefaultWorkspaceDTO;
 import com.api.identity.records.workspaces.WorkspaceAdded;
 import com.api.identity.records.workspaces.WorkspaceDTO;
 import com.api.identity.records.workspaces.WorkspaceMemberDTO;
 import com.api.identity.records.workspaces.ChangeMemberRoleDTO;
 import com.api.identity.records.workspaces.TransferOwnershipDTO;
+import com.api.identity.services.api.SourceServiceResolver;
+import com.api.identity.services.workspace.DefaultWorkspaceService;
 import com.api.identity.services.workspace.WorkspaceAddService;
 import com.api.identity.services.workspace.WorkspaceMembershipService;
 import com.api.identity.services.workspace.WorkspaceService;
@@ -18,12 +21,15 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -41,6 +47,8 @@ public class WorkspaceController {
     private final WorkspaceAddService workspaceAddService;
     private final WorkspaceService workspaceService;
     private final WorkspaceMembershipService workspaceMembershipService;
+    private final DefaultWorkspaceService defaultWorkspaceService;
+    private final SourceServiceResolver sourceServiceResolver;
 
     @Operation(
             summary = "Crear workspaces para un usuario",
@@ -69,6 +77,31 @@ public class WorkspaceController {
     @ResponseStatus(HttpStatus.CREATED)
     public List<WorkspaceAdded> createWorkspaces(@Valid @RequestBody List<AddWorkspaceRecord> workspacesToAdd) {
         return workspaceAddService.createWorkspaces(workspacesToAdd);
+    }
+
+    @Operation(
+            summary = "Definir el workspace por defecto",
+            description = "Deja el workspace indicado como el workspace por defecto del usuario autenticado "
+                    + "para la app que llama (claim 'app' del token). Reemplaza el anterior si existía.",
+            responses = {
+                    @ApiResponse(
+                            responseCode = "200",
+                            description = "Workspace por defecto actualizado"
+                    ),
+                    @ApiResponse(
+                            responseCode = "400",
+                            description = "Falta el id del workspace"
+                    ),
+                    @ApiResponse(
+                            responseCode = "404",
+                            description = "El usuario no pertenece al workspace indicado"
+                    )
+            }
+    )
+    @PutMapping("/default")
+    @ResponseStatus(HttpStatus.OK)
+    public void setDefaultWorkspace(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody SetDefaultWorkspaceDTO dto) {
+        defaultWorkspaceService.setDefault(sourceServiceResolver.resolve(jwt), dto.workspaceId());
     }
 
     @Operation(
