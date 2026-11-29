@@ -10,6 +10,7 @@ import com.api.identity.exceptions.EntityAlreadyExistsException;
 import com.api.identity.exceptions.EntityNotFoundException;
 import com.api.identity.exceptions.PermissionDeniedException;
 import com.api.identity.logging.CorrelationIdHolder;
+import com.api.identity.repositories.DefaultWorkspaceRepository;
 import com.api.identity.repositories.WorkspaceMemberRepository;
 import com.api.identity.repositories.WorkspaceRepository;
 import com.api.identity.services.audit.AuditLogService;
@@ -29,6 +30,7 @@ public class WorkspaceMembershipService {
     private final WorkspaceRepository workspaceRepository;
     private final AuditLogService auditLogService;
     private final WorkspaceMembershipEventPublisher workspaceMembershipEventPublisher;
+    private final DefaultWorkspaceRepository defaultWorkspaceRepository;
 
     @Transactional(readOnly = true)
     public void verifyMembership(Long workspaceId, Long userId) {
@@ -105,6 +107,7 @@ public class WorkspaceMembershipService {
         boolean removingOwner = targetMembership.getRole() == WorkspaceRole.OWNER;
 
         workspaceMemberRepository.delete(targetMembership);
+        defaultWorkspaceRepository.deleteByUserIdAndWorkspaceId(targetUserId, workspaceId);
         auditLogService.record(workspace, AuditAction.MEMBER_REMOVED, actor, targetMembership.getUser());
         workspaceMembershipEventPublisher.publishMemberRemoved(new MemberRemovedEvent(
                 workspace.getId(), workspace.getName(), actor.getEmail(),

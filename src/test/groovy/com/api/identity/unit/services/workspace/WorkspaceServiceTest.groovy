@@ -98,6 +98,22 @@ class WorkspaceServiceTest extends Specification {
         0 * workspaceRepository.save(_)
     }
 
+    def "leaveWorkspace - clears the leaving user's default workspace rows for that workspace"() {
+        given:
+        def membership = WorkspaceMember.builder()
+                .id(5L).workspace(workspace).user(owner).role(WorkspaceRole.COLLABORATOR).build()
+        userService.getAuthenticatedUser() >> owner
+        workspaceMemberRepository.findByWorkspaceIdAndUserId(10L, 1L) >> Optional.of(membership)
+        workspaceMemberRepository.findByWorkspaceId(10L) >> [membership]
+
+        when:
+        service.leaveWorkspace(10L)
+
+        then:
+        1 * workspaceMemberRepository.delete(membership)
+        1 * defaultWorkspaceRepository.deleteByUserIdAndWorkspaceId(1L, 10L)
+    }
+
     def "leaveWorkspace - transfers ownership to another member before the owner leaves"() {
         given:
         def membership = WorkspaceMember.builder()

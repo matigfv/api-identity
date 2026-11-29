@@ -9,6 +9,7 @@ import com.api.identity.enums.WorkspaceRole
 import com.api.identity.exceptions.EntityAlreadyExistsException
 import com.api.identity.exceptions.EntityNotFoundException
 import com.api.identity.exceptions.PermissionDeniedException
+import com.api.identity.repositories.DefaultWorkspaceRepository
 import com.api.identity.repositories.WorkspaceMemberRepository
 import com.api.identity.repositories.WorkspaceRepository
 import com.api.identity.events.MemberRemovedEvent
@@ -25,9 +26,11 @@ class WorkspaceMembershipServiceTest extends Specification {
     WorkspaceRepository workspaceRepository = Mock(WorkspaceRepository)
     AuditLogService auditLogService = Mock(AuditLogService)
     WorkspaceMembershipEventPublisher workspaceMembershipEventPublisher = Mock(WorkspaceMembershipEventPublisher)
+    DefaultWorkspaceRepository defaultWorkspaceRepository = Mock(DefaultWorkspaceRepository)
 
     WorkspaceMembershipService service = new WorkspaceMembershipService(
-            workspaceMemberRepository, workspaceRepository, auditLogService, workspaceMembershipEventPublisher)
+            workspaceMemberRepository, workspaceRepository, auditLogService, workspaceMembershipEventPublisher,
+            defaultWorkspaceRepository)
 
     def cleanup() {
         MDC.clear()
@@ -252,6 +255,24 @@ class WorkspaceMembershipServiceTest extends Specification {
             e.workspaceId() == 1L && e.removedByEmail() == "owner@example.com" && e.removedUserEmail() == "target@example.com"
         })
         0 * workspaceMemberRepository.save(_)
+    }
+
+    def "removeMembership - clears the removed user's default workspace rows for that workspace"() {
+        given:
+        def workspace = Workspace.builder().id(1L).build()
+        def actor = User.builder().id(2L).email("owner@example.com").build()
+        def actorMembership = WorkspaceMember.builder().id(10L).workspace(workspace).user(actor).role(WorkspaceRole.OWNER).build()
+        def targetUser = User.builder().id(3L).email("target@example.com").build()
+        def targetMembership = WorkspaceMember.builder().id(11L).workspace(workspace).user(targetUser).role(WorkspaceRole.COLLABORATOR).build()
+        workspaceMemberRepository.findByWorkspaceIdAndUserId(1L, 3L) >> Optional.of(targetMembership)
+        workspaceMemberRepository.findByWorkspaceIdAndUserId(1L, 2L) >> Optional.of(actorMembership)
+
+        when:
+        service.removeMembership(1L, actor, 3L)
+
+        then:
+        1 * workspaceMemberRepository.delete(targetMembership)
+        1 * defaultWorkspaceRepository.deleteByUserIdAndWorkspaceId(3L, 1L)
     }
 
     def "removeMembership - stamps the published event with the request's correlation id"() {

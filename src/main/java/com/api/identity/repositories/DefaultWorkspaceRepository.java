@@ -2,6 +2,7 @@ package com.api.identity.repositories;
 
 import com.api.identity.entities.DefaultWorkspace;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
@@ -17,4 +18,10 @@ public interface DefaultWorkspaceRepository extends JpaRepository<DefaultWorkspa
             where d.user.id = :userId and d.api.name = :api
             """)
     Optional<Long> findWorkspaceIdByUserIdAndApiName(Long userId, String api);
+
+    // Las membresías se borran duro (leave/remove), así que el FK cascade no cubre este caso:
+    // borra el default de ese usuario para ese workspace en todas las apps.
+    @Modifying
+    @Query("delete from DefaultWorkspace d where d.user.id = :userId and d.workspace.id = :workspaceId")
+    int deleteByUserIdAndWorkspaceId(Long userId, Long workspaceId);
 }

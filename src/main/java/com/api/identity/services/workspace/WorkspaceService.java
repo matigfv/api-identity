@@ -70,6 +70,7 @@ public class WorkspaceService {
         }
 
         workspaceMemberRepository.delete(membership);
+        defaultWorkspaceRepository.deleteByUserIdAndWorkspaceId(owner.getId(), workspaceId);
         auditLogService.record(membership.getWorkspace(), AuditAction.MEMBER_LEFT, owner, null);
         log.info("Usuario {} salió del workspace {}", owner.getId(), workspaceId);
 
