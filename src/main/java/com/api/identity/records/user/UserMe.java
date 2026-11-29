@@ -22,6 +22,9 @@ public record UserMe(
             /** The caller's role in the workspace passed as {@code ?workspaceId=} — null if no
              * workspaceId was given, or if the caller isn't a member of that workspace. Distinct
              * from {@code userRole}, which is the global suite-wide role (ADMIN/FAMILY/GUEST). */
-            WorkspaceRole workspaceRole
+            WorkspaceRole workspaceRole,
+            /** The workspace the caller chose as default for the calling app (JWT {@code app} claim)
+             * — null if none was chosen. Always null on user lookups that aren't "me". */
+            Long defaultWorkspaceId
     ) { }
 }

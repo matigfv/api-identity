@@ -12,6 +12,7 @@ import com.api.identity.mappers.UserMapper;
 import com.api.identity.records.admin.AdminUserSummaryDTO;
 import com.api.identity.records.user.UserLookupDTO;
 import com.api.identity.records.user.UserMe;
+import com.api.identity.repositories.DefaultWorkspaceRepository;
 import com.api.identity.repositories.OnboardingDoneRepository;
 import com.api.identity.repositories.UserRepository;
 import com.api.identity.repositories.WorkspaceMemberRepository;
@@ -45,6 +46,7 @@ public class UserService {
     private final UserMapper userMapper;
     private final AdminUserMapper adminUserMapper;
     private final RateLimiterService rateLimiterService;
+    private final DefaultWorkspaceRepository defaultWorkspaceRepository;
 
     @Transactional(readOnly = true)
     public User getAuthenticatedUser() {
@@ -95,16 +97,18 @@ public class UserService {
                 onboarding.map(OnboardingDone::isHasSeenTour).orElse(false),
                 roles);
 
-        if (workspaceId == null) {
-            return userMe;
-        }
-
-        var workspaceRole = workspaceMemberRepository.findByWorkspaceIdAndUserId(workspaceId, user.getId())
-                .map(WorkspaceMember::getRole)
+        var defaultWorkspaceId = defaultWorkspaceRepository.findWorkspaceIdByUserIdAndApiName(user.getId(), api)
                 .orElse(null);
+        var workspaceRole = workspaceId == null ? null
+                : workspaceMemberRepository.findByWorkspaceIdAndUserId(workspaceId, user.getId())
+                        .map(WorkspaceMember::getRole)
+                        .orElse(null);
 
         return userMe.toBuilder()
-                .metadata(userMe.metadata().toBuilder().workspaceRole(workspaceRole).build())
+                .metadata(userMe.metadata().toBuilder()
+                        .defaultWorkspaceId(defaultWorkspaceId)
+                        .workspaceRole(workspaceRole)
+                        .build())
                 .build();
     }
 

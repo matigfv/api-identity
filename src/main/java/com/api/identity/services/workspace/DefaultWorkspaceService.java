@@ -35,12 +35,4 @@ public class DefaultWorkspaceService {
         defaultWorkspaceRepository.save(defaultWorkspace);
         log.info("Usuario {} dejó el workspace {} por defecto para {}", user.getId(), workspaceId, api);
     }
-
-    /** @return el id del workspace por defecto, o null si el usuario no eligió ninguno para esa app. */
-    @Transactional(readOnly = true)
-    public Long getDefaultWorkspaceId(Long userId, String api) {
-        return defaultWorkspaceRepository.findByUserIdAndApiName(userId, api)
-                .map(d -> d.getWorkspace().getId())
-                .orElse(null);
-    }
 }

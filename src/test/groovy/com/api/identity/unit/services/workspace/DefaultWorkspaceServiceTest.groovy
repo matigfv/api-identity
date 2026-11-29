@@ -72,21 +72,4 @@ class DefaultWorkspaceServiceTest extends Specification {
         thrown(EntityNotFoundException)
         0 * defaultWorkspaceRepository.save(_)
     }
-
-    def "getDefaultWorkspaceId - returns the workspace id stored for the user and app"() {
-        given:
-        defaultWorkspaceRepository.findByUserIdAndApiName(1L, "api-movements") >>
-                Optional.of(DefaultWorkspace.builder().user(user).api(api).workspace(workspace).build())
-
-        expect:
-        service.getDefaultWorkspaceId(1L, "api-movements") == 10L
-    }
-
-    def "getDefaultWorkspaceId - returns null when the user has no default for the app"() {
-        given:
-        defaultWorkspaceRepository.findByUserIdAndApiName(1L, "api-keep") >> Optional.empty()
-
-        expect:
-        service.getDefaultWorkspaceId(1L, "api-keep") == null
-    }
 }

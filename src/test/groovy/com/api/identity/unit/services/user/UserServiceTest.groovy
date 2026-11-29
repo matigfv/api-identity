@@ -16,6 +16,7 @@ import com.api.identity.mappers.AdminUserMapper
 import com.api.identity.mappers.UserMapper
 import com.api.identity.records.admin.AdminUserSummaryDTO
 import com.api.identity.records.user.UserMe
+import com.api.identity.repositories.DefaultWorkspaceRepository
 import com.api.identity.repositories.OnboardingDoneRepository
 import com.api.identity.repositories.UserRepository
 import com.api.identity.repositories.WorkspaceMemberRepository
@@ -37,9 +38,11 @@ class UserServiceTest extends Specification {
     UserMapper userMapper = Mock(UserMapper)
     AdminUserMapper adminUserMapper = Mock(AdminUserMapper)
     RateLimiterService rateLimiterService = Mock(RateLimiterService)
+    DefaultWorkspaceRepository defaultWorkspaceRepository = Mock(DefaultWorkspaceRepository)
 
     UserService service = new UserService(
-            userRepository, onboardingDoneRepository, workspaceMemberRepository, userMapper, adminUserMapper, rateLimiterService)
+            userRepository, onboardingDoneRepository, workspaceMemberRepository, userMapper, adminUserMapper, rateLimiterService,
+            defaultWorkspaceRepository)
 
     def setup() {
         authenticateAs("caller@example.com")
@@ -139,6 +142,7 @@ class UserServiceTest extends Specification {
 
     def "getMe - includes the caller's role in the given workspace"() {
         given:
+        defaultWorkspaceRepository.findWorkspaceIdByUserIdAndApiName(_, _) >> Optional.empty()
         def user = User.builder().id(1L).email("caller@example.com").build()
         def workspace = Workspace.builder().id(5L).name("Casa").build()
         def membership = WorkspaceMember.builder().id(50L).workspace(workspace).user(user).role(WorkspaceRole.COLLABORATOR).build()
@@ -158,6 +162,7 @@ class UserServiceTest extends Specification {
 
     def "getMe - workspaceRole is null when the caller is not a member of the given workspace"() {
         given:
+        defaultWorkspaceRepository.findWorkspaceIdByUserIdAndApiName(_, _) >> Optional.empty()
         def user = User.builder().id(1L).email("caller@example.com").build()
         userRepository.findByEmail("caller@example.com") >> Optional.of(user)
         onboardingDoneRepository.findByUserEmailAndApiName("caller@example.com", "api-movements") >> Optional.empty()
@@ -175,6 +180,7 @@ class UserServiceTest extends Specification {
 
     def "getMe - does not look up any membership when no workspaceId is given"() {
         given:
+        defaultWorkspaceRepository.findWorkspaceIdByUserIdAndApiName(_, _) >> Optional.empty()
         def user = User.builder().id(1L).email("caller@example.com").build()
         userRepository.findByEmail("caller@example.com") >> Optional.of(user)
         onboardingDoneRepository.findByUserEmailAndApiName("caller@example.com", "api-movements") >> Optional.empty()
@@ -188,6 +194,74 @@ class UserServiceTest extends Specification {
         then:
         result.metadata().workspaceRole() == null
         0 * workspaceMemberRepository.findByWorkspaceIdAndUserId(_, _)
+    }
+
+    def "getMe - includes the default workspace id stored for the calling app"() {
+        given:
+        def user = User.builder().id(1L).email("caller@example.com").build()
+        userRepository.findByEmail("caller@example.com") >> Optional.of(user)
+        onboardingDoneRepository.findByUserEmailAndApiName("caller@example.com", "api-movements") >> Optional.empty()
+        userMapper.toUserMe(user, true, false, ["ROLE_FAMILY"]) >> UserMe.builder().id(1L).email("caller@example.com")
+                .metadata(UserMe.Metadata.builder().isFirstLogin(true).hasSeenTour(false).userRole(["ROLE_FAMILY"]).build())
+                .build()
+        defaultWorkspaceRepository.findWorkspaceIdByUserIdAndApiName(1L, "api-movements") >> Optional.of(5L)
+
+        when:
+        def result = service.getMe("api-movements")
+
+        then:
+        result.metadata().defaultWorkspaceId() == 5L
+        result.metadata().isFirstLogin()
+    }
+
+    def "getMe - keeps both defaultWorkspaceId and workspaceRole when a workspaceId is given"() {
+        given:
+        def user = User.builder().id(1L).email("caller@example.com").build()
+        def workspace = Workspace.builder().id(6L).name("Trabajo").build()
+        def membership = WorkspaceMember.builder().id(50L).workspace(workspace).user(user).role(WorkspaceRole.OWNER).build()
+        userRepository.findByEmail("caller@example.com") >> Optional.of(user)
+        onboardingDoneRepository.findByUserEmailAndApiName("caller@example.com", "api-movements") >> Optional.empty()
+        userMapper.toUserMe(user, true, false, ["ROLE_FAMILY"]) >> UserMe.builder().id(1L).email("caller@example.com")
+                .metadata(UserMe.Metadata.builder().isFirstLogin(true).hasSeenTour(false).userRole(["ROLE_FAMILY"]).build())
+                .build()
+        workspaceMemberRepository.findByWorkspaceIdAndUserId(6L, 1L) >> Optional.of(membership)
+        defaultWorkspaceRepository.findWorkspaceIdByUserIdAndApiName(1L, "api-movements") >> Optional.of(5L)
+
+        when:
+        def result = service.getMe("api-movements", 6L)
+
+        then:
+        result.metadata().defaultWorkspaceId() == 5L
+        result.metadata().workspaceRole() == WorkspaceRole.OWNER
+    }
+
+    def "getMe - defaultWorkspaceId is null when the caller has no default for the app"() {
+        given:
+        def user = User.builder().id(1L).email("caller@example.com").build()
+        userRepository.findByEmail("caller@example.com") >> Optional.of(user)
+        onboardingDoneRepository.findByUserEmailAndApiName("caller@example.com", "api-keep") >> Optional.empty()
+        userMapper.toUserMe(user, true, false, ["ROLE_FAMILY"]) >> UserMe.builder().id(1L).email("caller@example.com")
+                .metadata(UserMe.Metadata.builder().isFirstLogin(true).hasSeenTour(false).userRole(["ROLE_FAMILY"]).build())
+                .build()
+        defaultWorkspaceRepository.findWorkspaceIdByUserIdAndApiName(1L, "api-keep") >> Optional.empty()
+
+        when:
+        def result = service.getMe("api-keep")
+
+        then:
+        result.metadata().defaultWorkspaceId() == null
+    }
+
+    def "getMe - defaultWorkspaceId is null for a caller who does not exist yet"() {
+        given:
+        userRepository.findByEmail("caller@example.com") >> Optional.empty()
+
+        when:
+        def result = service.getMe("api-movements")
+
+        then:
+        result.metadata().defaultWorkspaceId() == null
+        0 * defaultWorkspaceRepository.findWorkspaceIdByUserIdAndApiName(_, _)
     }
 
     def "listAllUsersWithWorkspaces - groups active memberships and onboarding by user id and delegates the mapping to AdminUserMapper"() {
