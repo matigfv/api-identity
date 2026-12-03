@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `GET /v1/apis` lists the registered apps as `[{ "id", "name" }]`; `eva-client` is registered.
 - `GET /v1/workspaces/defaults[?api=name]` — the caller's default workspaces for any app (not only
   the calling app), as `[{ "api", "workspaceId" }]` ordered by app. `api` filters to one app.
 

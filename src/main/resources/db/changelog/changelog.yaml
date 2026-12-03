@@ -35,3 +35,6 @@ databaseChangeLog:
   - include:
       file: 012__create_default_workspaces.sql
       relativeToChangelogFile: true
+  - include:
+      file: 013__register_eva_client_api.sql
+      relativeToChangelogFile: true
