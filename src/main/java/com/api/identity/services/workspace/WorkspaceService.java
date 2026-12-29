@@ -1,5 +1,6 @@
 package com.api.identity.services.workspace;
 
+import org.springframework.transaction.annotation.Isolation;
 import com.api.identity.enums.UserRole;
 import com.api.identity.exceptions.BusinessException;
 import com.api.identity.exceptions.PermissionDeniedException;
@@ -91,7 +92,7 @@ public class WorkspaceService {
         workspaceMembershipService.removeMembership(workspaceId, actor, targetUserId);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void renameWorkspace(Long workspaceId, String newName) {
         var actor = userService.getAuthenticatedUser();
         var workspace = workspaceRepository.findById(workspaceId)
@@ -111,6 +112,10 @@ public class WorkspaceService {
         if (name.isEmpty() || "default".equalsIgnoreCase(name) || "default".equalsIgnoreCase(workspace.getName())) {
             throw new BusinessException("Ese nombre no está permitido");
         }
+        if (name.equals(workspace.getName())) {
+            return;
+        }
+        owner.ifPresent(m -> workspaceRepository.lockOwner(m.getUser().getId()));
         boolean taken = owner.map(m -> workspaceRepository
                         .findByOwnerIdAndNameIn(m.getUser().getId(), List.of(name), WorkspaceRole.OWNER)
                         .stream()
@@ -120,8 +125,9 @@ public class WorkspaceService {
             throw new BusinessException("El propietario ya tiene un workspace con ese nombre");
         }
 
+        var previousName = workspace.getName();
         workspace.setName(name);
-        auditLogService.record(workspace, AuditAction.WORKSPACE_RENAMED, actor, null);
+        auditLogService.recordRename(workspace, actor, previousName, name);
     }
 
     @Transactional

@@ -49,7 +49,7 @@ class AuditLogServiceTest extends Specification {
         given:
         def entries = [AuditLog.builder().id(1L).build()]
         auditLogRepository.findByWorkspaceIdOrderByCreatedAtDesc(10L) >> entries
-        auditLogMapper.toDTO(entries) >> [new AuditLogDTO(1L, AuditAction.MEMBER_JOINED, "a@b.com", null, null, null)]
+        auditLogMapper.toDTO(entries) >> [new AuditLogDTO(1L, AuditAction.MEMBER_JOINED, "a@b.com", null, null, null, null, null)]
 
         when:
         def result = service.getByWorkspace(10L)

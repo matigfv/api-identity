@@ -179,7 +179,7 @@ class WorkspaceServiceTest extends Specification {
         given:
         userService.getAuthenticatedUser() >> owner
         auditLogService.getByWorkspace(10L) >> [
-                new AuditLogDTO(1L, AuditAction.MEMBER_JOINED, "owner@example.com", null, null, null)
+                new AuditLogDTO(1L, AuditAction.MEMBER_JOINED, "owner@example.com", null, null, null, null, null)
         ]
 
         when:
@@ -279,7 +279,8 @@ class WorkspaceServiceTest extends Specification {
 
         then:
         workspace.name == "Familia"
-        1 * auditLogService.record(workspace, AuditAction.WORKSPACE_RENAMED, owner, null)
+        1 * auditLogService.recordRename(workspace, owner, "Casa", "Familia")
+        1 * workspaceRepository.lockOwner(1L)
     }
 
     def "renameWorkspace - an admin who is not a member can rename it"() {
@@ -344,5 +345,18 @@ class WorkspaceServiceTest extends Specification {
 
         then:
         thrown(BusinessException)
+    }
+
+    def "renameWorkspace - keeping the same name records nothing"() {
+        given:
+        userService.getAuthenticatedUser() >> owner
+        workspaceRepository.findById(10L) >> Optional.of(workspace)
+        workspaceMemberRepository.findByWorkspaceId(10L) >> [member(owner, WorkspaceRole.OWNER)]
+
+        when:
+        service.renameWorkspace(10L, " Casa ")
+
+        then:
+        0 * auditLogService._
     }
 }

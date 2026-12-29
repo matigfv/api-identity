@@ -44,3 +44,9 @@ databaseChangeLog:
   - include:
       file: 015__add_new_role_to_audit_log.sql
       relativeToChangelogFile: true
+  - include:
+      file: 016__add_names_to_audit_log.sql
+      relativeToChangelogFile: true
+  - include:
+      file: 017__create_household_invitations.sql
+      relativeToChangelogFile: true

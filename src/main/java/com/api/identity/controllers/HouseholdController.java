@@ -1,5 +1,7 @@
 package com.api.identity.controllers;
 
+import java.util.List;
+import com.api.identity.records.household.HouseholdInvitationDTO;
 import com.api.identity.records.household.HouseholdAddMemberRequest;
 import com.api.identity.records.household.HouseholdChangeLevelRequest;
 import com.api.identity.records.household.HouseholdCreateRequest;
@@ -69,5 +71,21 @@ public class HouseholdController {
     @DeleteMapping("/members/{userId}")
     public HouseholdDTO removeMember(@PathVariable Long userId) {
         return householdService.removeMember(SecurityUtils.currentEmail(), userId);
+    }
+
+    @GetMapping("/invitations")
+    public List<HouseholdInvitationDTO> invitations() {
+        return householdService.invitationsFor(SecurityUtils.currentEmail());
+    }
+
+    @PostMapping("/invitations/{invitationId}/accept")
+    public HouseholdDTO acceptInvitation(@PathVariable Long invitationId) {
+        return householdService.accept(SecurityUtils.currentEmail(), invitationId);
+    }
+
+    @DeleteMapping("/invitations/{invitationId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void removeInvitation(@PathVariable Long invitationId) {
+        householdService.removeInvitation(SecurityUtils.currentEmail(), invitationId);
     }
 }

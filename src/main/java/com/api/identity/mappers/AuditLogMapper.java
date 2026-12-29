@@ -20,6 +20,8 @@ public class AuditLogMapper {
                 auditLog.getActor().getEmail(),
                 auditLog.getTargetUser() != null ? auditLog.getTargetUser().getEmail() : null,
                 auditLog.getCreatedAt(),
-                auditLog.getNewRole());
+                auditLog.getNewRole(),
+                auditLog.getPreviousName(),
+                auditLog.getNewName());
     }
 }

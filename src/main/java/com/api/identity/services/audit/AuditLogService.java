@@ -44,6 +44,17 @@ public class AuditLogService {
                 .build());
     }
 
+    @Transactional
+    public void recordRename(Workspace workspace, User actor, String previousName, String newName) {
+        auditLogRepository.save(AuditLog.builder()
+                .workspace(workspace)
+                .action(AuditAction.WORKSPACE_RENAMED)
+                .actor(actor)
+                .previousName(previousName)
+                .newName(newName)
+                .build());
+    }
+
     @Transactional(readOnly = true)
     public List<AuditLogDTO> getByWorkspace(Long workspaceId) {
         return auditLogMapper.toDTO(auditLogRepository.findByWorkspaceIdOrderByCreatedAtDesc(workspaceId));

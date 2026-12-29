@@ -1,5 +1,15 @@
 package com.api.identity.services.household;
 
+import org.springframework.transaction.annotation.Isolation;
+import java.util.Locale;
+import java.util.List;
+import java.time.LocalDateTime;
+import java.time.Duration;
+import com.api.identity.services.ratelimit.RateLimiterService;
+import com.api.identity.repositories.HouseholdInvitationRepository;
+import com.api.identity.records.household.HouseholdInvitationDTO;
+import com.api.identity.exceptions.RateLimitExceededException;
+import com.api.identity.entities.HouseholdInvitation;
 import com.api.identity.entities.Household;
 import com.api.identity.entities.HouseholdMember;
 import com.api.identity.entities.User;
@@ -26,10 +36,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class HouseholdService {
 
     static final int MANAGE_MAX_LEVEL = 1;
+    private static final int MAX_INVITATIONS_PER_HOUR = 20;
+    private static final int INVITATION_EXPIRY_DAYS = 7;
 
     private final HouseholdRepository householdRepository;
     private final HouseholdMemberRepository memberRepository;
     private final UserRepository userRepository;
+    private final HouseholdInvitationRepository invitationRepository;
+    private final RateLimiterService rateLimiterService;
 
     @Transactional(readOnly = true)
     public HouseholdDTO get(String callerEmail) {
@@ -48,22 +62,80 @@ public class HouseholdService {
         return toDto(me);
     }
 
+    /** Invites by email: nobody joins without accepting, and the answer never depends on the account existing. */
     @Transactional
     public HouseholdDTO addMember(String callerEmail, String email, int level) {
         HouseholdMember caller = caller(callerEmail);
         requireCanManageMembers(caller);
         requireAssignable(caller, level);
-        User user = findUser(email);
-        if (memberRepository.existsByUserId(user.getId())) {
-            throw new EntityAlreadyExistsException("El usuario ya pertenece a un hogar");
+        if (!rateLimiterService.tryAcquire("rate-limit:household-invitations:" + callerEmail,
+                MAX_INVITATIONS_PER_HOUR, Duration.ofHours(1))) {
+            throw new RateLimitExceededException("Alcanzaste el límite de invitaciones. Probá de nuevo más tarde.");
         }
-        memberRepository.save(
-                HouseholdMember.builder().household(caller.getHousehold()).user(user).level(level).build());
+        String invitee = email.strip().toLowerCase(Locale.ROOT);
+        Household household = caller.getHousehold();
+        // Only reveals the caller's own member list, which they can already read.
+        if (memberRepository.findByUserEmail(invitee)
+                .filter(m -> m.getHousehold().getId().equals(household.getId()))
+                .isPresent()) {
+            throw new EntityAlreadyExistsException("Esa persona ya es parte del hogar");
+        }
+        HouseholdInvitation invitation = invitationRepository.findByHouseholdIdAndEmail(household.getId(), invitee)
+                .orElseGet(() -> HouseholdInvitation.builder().household(household).email(invitee).build());
+        invitation.setLevel(level);
+        invitation.setInvitedBy(caller.getUser());
+        invitation.setExpiresAt(LocalDateTime.now().plusDays(INVITATION_EXPIRY_DAYS));
+        invitationRepository.save(invitation);
         return toDto(caller);
     }
 
+    @Transactional(readOnly = true)
+    public List<HouseholdInvitationDTO> invitationsFor(String callerEmail) {
+        return invitationRepository.findByEmailAndExpiresAtAfter(callerEmail, LocalDateTime.now()).stream()
+                .map(HouseholdService::toDto)
+                .toList();
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public HouseholdDTO accept(String callerEmail, Long invitationId) {
+        HouseholdInvitation invitation = invitationRepository.findById(invitationId)
+                .filter(i -> i.getEmail().equalsIgnoreCase(callerEmail) && i.getExpiresAt().isAfter(LocalDateTime.now()))
+                .orElseThrow(() -> new EntityNotFoundException("Invitacion inexistente o vencida"));
+        Household household = invitation.getHousehold();
+        householdRepository.lockById(household.getId());
+        User user = findUser(callerEmail);
+        if (memberRepository.existsByUserId(user.getId())) {
+            throw new EntityAlreadyExistsException("El usuario ya pertenece a un hogar");
+        }
+        // The inviter may have left or been demoted since.
+        boolean stillAllowed = memberRepository.findByUserId(invitation.getInvitedBy().getId())
+                .filter(m -> m.getHousehold().getId().equals(household.getId()))
+                .filter(m -> canManageMembers(m) && m.getLevel() < invitation.getLevel())
+                .isPresent();
+        if (!stillAllowed) {
+            throw new BusinessException("La invitacion ya no es valida: pedi una nueva");
+        }
+        HouseholdMember me = memberRepository.save(
+                HouseholdMember.builder().household(household).user(user).level(invitation.getLevel()).build());
+        invitationRepository.delete(invitation);
+        return toDto(me);
+    }
+
+    /** The invitee rejects it, or a manager of that household cancels it. */
     @Transactional
+    public void removeInvitation(String callerEmail, Long invitationId) {
+        HouseholdInvitation invitation = invitationRepository.findById(invitationId)
+                .filter(i -> i.getEmail().equalsIgnoreCase(callerEmail) || memberRepository.findByUserEmail(callerEmail)
+                        .filter(m -> m.getHousehold().getId().equals(i.getHousehold().getId()))
+                        .filter(m -> canManageMembers(m) && m.getLevel() < i.getLevel())
+                        .isPresent())
+                .orElseThrow(() -> new EntityNotFoundException("Invitacion inexistente"));
+        invitationRepository.delete(invitation);
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public HouseholdDTO changeLevel(String callerEmail, Long userId, int level) {
+        lock(callerEmail);
         HouseholdMember caller = caller(callerEmail);
         HouseholdMember target = target(caller, userId);
         requireCanManage(caller, target);
@@ -72,8 +144,9 @@ public class HouseholdService {
         return toDto(caller);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public HouseholdDTO removeMember(String callerEmail, Long userId) {
+        lock(callerEmail);
         HouseholdMember caller = caller(callerEmail);
         HouseholdMember target = target(caller, userId);
         requireCanManage(caller, target);
@@ -82,8 +155,9 @@ public class HouseholdService {
     }
 
     /** Any member may leave, so being added by someone else is never permanent. */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void leave(String callerEmail) {
+        lock(callerEmail);
         HouseholdMember me = caller(callerEmail);
         Household household = me.getHousehold();
         var others = memberRepository.findByHouseholdIdOrderByLevelAscIdAsc(household.getId()).stream()
@@ -96,6 +170,14 @@ public class HouseholdService {
         if (others.isEmpty()) {
             householdRepository.delete(household);
         }
+    }
+
+    /**
+     * Must run before any other read: two managers leaving at once would each still see the other one.
+     * READ_COMMITTED makes the reads after the lock see what the previous holder committed.
+     */
+    private void lock(String callerEmail) {
+        householdRepository.lockByMemberEmail(callerEmail);
     }
 
     private HouseholdMember caller(String email) {
@@ -153,6 +235,16 @@ public class HouseholdService {
                         caller.getLevel() < m.getLevel(),
                         canManage(caller, m)))
                 .toList();
-        return new HouseholdDTO(household.getId(), household.getName(), canManageMembers(caller), members);
+        var invitations = canManageMembers(caller)
+                ? invitationRepository.findByHouseholdIdAndExpiresAtAfter(household.getId(), LocalDateTime.now()).stream()
+                        .map(HouseholdService::toDto)
+                        .toList()
+                : List.<HouseholdInvitationDTO>of();
+        return new HouseholdDTO(household.getId(), household.getName(), canManageMembers(caller), members, invitations);
+    }
+
+    private static HouseholdInvitationDTO toDto(HouseholdInvitation invitation) {
+        return new HouseholdInvitationDTO(invitation.getId(), invitation.getHousehold().getName(), invitation.getEmail(),
+                invitation.getInvitedBy().getEmail(), invitation.getLevel());
     }
 }

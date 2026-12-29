@@ -7,7 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- `POST /v1/households/members` now invites instead of adding; it answers the same whether or not the email has an account, and is rate limited.
+
+### Security
+- Concurrent household leaves or level changes can no longer leave a household without a manager.
+- Creating or renaming workspaces is serialized per owner, and `default` is reserved (except the onboarding `DEFAULT`).
+
 ### Added
+- Household invitations: `GET /v1/households/invitations`, `POST .../{id}/accept`, `DELETE .../{id}`. They expire in 7 days.
+- Workspace renames record the previous and the new name in the audit log.
 - `PATCH /v1/workspaces/{id}` renames a workspace (owner or admin), recorded in the audit log.
 
 ### Fixed

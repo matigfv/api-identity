@@ -62,6 +62,13 @@ public class AuditLog {
     @Column(name = "new_role")
     private WorkspaceRole newRole;
 
+    // Only on WORKSPACE_RENAMED.
+    @Column(name = "previous_name")
+    private String previousName;
+
+    @Column(name = "new_name")
+    private String newName;
+
     @CreationTimestamp
     @Column(name = "created_at")
     private LocalDateTime createdAt;

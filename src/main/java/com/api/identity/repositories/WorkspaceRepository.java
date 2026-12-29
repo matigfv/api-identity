@@ -1,5 +1,9 @@
 package com.api.identity.repositories;
 
+import java.util.Optional;
+import com.api.identity.entities.User;
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
 import com.api.identity.entities.Workspace;
 import com.api.identity.enums.WorkspaceRole;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -32,6 +36,11 @@ public interface WorkspaceRepository extends JpaRepository<Workspace, Long> {
     List<Workspace> findByUserIn(@Param("userId") Long userId);
 
     List<Workspace> findAllByIsActiveTrue();
+
+    /** Serializes create/rename for one owner: names are unique per owner and no DB constraint can say so. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from User u where u.id = :ownerId")
+    Optional<User> lockOwner(@Param("ownerId") Long ownerId);
 
     long countByIsActiveTrueAndNameNotIgnoreCase(String name);
 

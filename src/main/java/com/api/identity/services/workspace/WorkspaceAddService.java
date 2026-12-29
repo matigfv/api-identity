@@ -1,5 +1,6 @@
 package com.api.identity.services.workspace;
 
+import org.springframework.transaction.annotation.Isolation;
 import com.api.identity.entities.User;
 import com.api.identity.entities.Workspace;
 import com.api.identity.entities.WorkspaceMember;
@@ -25,7 +26,7 @@ public class WorkspaceAddService {
     private final WorkspaceRepository workspaceRepository;
     private final UserService userService;
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public List<WorkspaceAdded> createWorkspaces(List<AddWorkspaceRecord> workspacesToAdd) {
         if (workspacesToAdd.isEmpty()) {
             throw new BusinessException("Debe indicar al menos un workspace a crear");
@@ -39,6 +40,7 @@ public class WorkspaceAddService {
                 .map(this::sanitizeName)
                 .toList();
 
+        workspaceRepository.lockOwner(owner.getId());
         this.verifyNoDuplicates(owner, names);
 
         var workspacesTobeAdded = names.stream()
@@ -56,7 +58,12 @@ public class WorkspaceAddService {
         if (description == null || description.isBlank()) {
             throw new BusinessException("La descripción del workspace no puede estar vacía");
         }
-        return description.trim();
+        var name = description.strip();
+        // api-movements and api-keep onboarding create exactly "DEFAULT"; any other spelling is reserved.
+        if ("default".equalsIgnoreCase(name) && !"DEFAULT".equals(name)) {
+            throw new BusinessException("Ese nombre no está permitido");
+        }
+        return name;
     }
 
     private void verifyNoDuplicates(User owner, List<String> names) {

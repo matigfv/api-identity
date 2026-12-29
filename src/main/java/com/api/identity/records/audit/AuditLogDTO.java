@@ -12,5 +12,7 @@ public record AuditLogDTO(
         String actorEmail,
         String targetEmail,
         LocalDateTime createdAt,
-        WorkspaceRole newRole) implements Serializable {
+        WorkspaceRole newRole,
+        String previousName,
+        String newName) implements Serializable {
 }

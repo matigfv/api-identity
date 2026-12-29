@@ -1,12 +1,17 @@
 package com.api.identity.unit.services.household
 
 import com.api.identity.entities.Household
+import com.api.identity.entities.HouseholdInvitation
 import com.api.identity.entities.HouseholdMember
 import com.api.identity.entities.User
 import com.api.identity.exceptions.BusinessException
 import com.api.identity.exceptions.EntityAlreadyExistsException
 import com.api.identity.exceptions.EntityNotFoundException
 import com.api.identity.exceptions.PermissionDeniedException
+import com.api.identity.exceptions.RateLimitExceededException
+import com.api.identity.repositories.HouseholdInvitationRepository
+import com.api.identity.services.ratelimit.RateLimiterService
+import java.time.LocalDateTime
 import com.api.identity.repositories.HouseholdMemberRepository
 import com.api.identity.repositories.HouseholdRepository
 import com.api.identity.repositories.UserRepository
@@ -18,14 +23,18 @@ class HouseholdServiceTest extends Specification {
     HouseholdRepository householdRepository = Mock(HouseholdRepository)
     HouseholdMemberRepository memberRepository = Mock(HouseholdMemberRepository)
     UserRepository userRepository = Mock(UserRepository)
+    HouseholdInvitationRepository invitationRepository = Mock(HouseholdInvitationRepository)
+    RateLimiterService rateLimiter = Mock(RateLimiterService)
 
-    HouseholdService service = new HouseholdService(householdRepository, memberRepository, userRepository)
+    HouseholdService service = new HouseholdService(householdRepository, memberRepository, userRepository,
+            invitationRepository, rateLimiter)
 
     Household household = Household.builder().id(1L).name("Casa").build()
     List<HouseholdMember> members = []
 
     def setup() {
         memberRepository.findByHouseholdIdOrderByLevelAscIdAsc(1L) >> { members }
+        invitationRepository.findByHouseholdIdAndExpiresAtAfter(*_) >> []
     }
 
     private HouseholdMember member(long userId, String email, int level) {
@@ -145,35 +154,27 @@ class HouseholdServiceTest extends Specification {
         thrown(EntityAlreadyExistsException)
     }
 
-    def "addMember - level 0 caller adds a spouse at level 1"() {
+    def "addMember - level #caller caller invites at level #level without adding anyone or looking up the account"() {
         given:
-        member(1, "dad@x.com", 0)
-        userRepository.findByEmail("mom@x.com") >> Optional.of(User.builder().id(2L).email("mom@x.com").build())
-        memberRepository.existsByUserId(2L) >> false
-        memberRepository.save(_) >> { HouseholdMember m -> members << m; m }
+        member(1, "mom@x.com", caller)
+        rateLimiter.tryAcquire(*_) >> true
+        memberRepository.findByUserEmail("kid@x.com") >> Optional.empty()
+        invitationRepository.findByHouseholdIdAndEmail(1L, "kid@x.com") >> Optional.empty()
 
         when:
-        def dto = service.addMember("dad@x.com", "mom@x.com", 1)
+        def dto = service.addMember("mom@x.com", " Kid@X.com ", level)
 
         then:
-        dto.members()*.level() == [0, 1]
-    }
-
-    def "addMember - level 1 caller adds levels 2 and 3"() {
-        given:
-        member(1, "mom@x.com", 1)
-        userRepository.findByEmail("kid@x.com") >> Optional.of(User.builder().id(3L).email("kid@x.com").build())
-        memberRepository.existsByUserId(3L) >> false
-        memberRepository.save(_) >> { HouseholdMember m -> members << m; m }
-
-        when:
-        def dto = service.addMember("mom@x.com", "kid@x.com", level)
-
-        then:
-        dto.members()*.level() == [1, level]
+        1 * invitationRepository.save({ it.email == "kid@x.com" && it.level == level && it.household == household })
+        0 * memberRepository.save(_)
+        0 * userRepository._
+        dto.members().size() == 1
 
         where:
-        level << [2, 3]
+        caller | level
+        0      | 1
+        1      | 2
+        1      | 3
     }
 
     def "addMember - level 1 caller cannot assign level #level"() {
@@ -223,29 +224,128 @@ class HouseholdServiceTest extends Specification {
         thrown(PermissionDeniedException)
     }
 
-    def "addMember - 404 for unknown email"() {
+    def "addMember - inviting again updates the same invitation"() {
         given:
         member(1, "dad@x.com", 0)
-        userRepository.findByEmail("ghost@x.com") >> Optional.empty()
+        rateLimiter.tryAcquire(*_) >> true
+        memberRepository.findByUserEmail("kid@x.com") >> Optional.empty()
+        def existing = invitation("kid@x.com", 3, members[0].user)
+        invitationRepository.findByHouseholdIdAndEmail(1L, "kid@x.com") >> Optional.of(existing)
 
         when:
-        service.addMember("dad@x.com", "ghost@x.com", 1)
+        service.addMember("dad@x.com", "kid@x.com", 2)
 
         then:
-        thrown(EntityNotFoundException)
+        1 * invitationRepository.save(existing)
+        existing.level == 2
     }
 
-    def "addMember - 409 when the user already belongs to a household"() {
+    def "addMember - rejects someone already in the caller's own household"() {
         given:
         member(1, "dad@x.com", 0)
-        userRepository.findByEmail("kid@x.com") >> Optional.of(User.builder().id(3L).email("kid@x.com").build())
-        memberRepository.existsByUserId(3L) >> true
+        member(2, "kid@x.com", 2)
+        rateLimiter.tryAcquire(*_) >> true
 
         when:
         service.addMember("dad@x.com", "kid@x.com", 2)
 
         then:
         thrown(EntityAlreadyExistsException)
+        0 * invitationRepository.save(_)
+    }
+
+    def "addMember - is rate limited"() {
+        given:
+        member(1, "dad@x.com", 0)
+        rateLimiter.tryAcquire(*_) >> false
+
+        when:
+        service.addMember("dad@x.com", "kid@x.com", 2)
+
+        then:
+        thrown(RateLimitExceededException)
+        0 * invitationRepository.save(_)
+    }
+
+    private HouseholdInvitation invitation(String email, int level, User by, LocalDateTime expires = LocalDateTime.now().plusDays(1)) {
+        HouseholdInvitation.builder().id(50L).household(household).email(email).level(level)
+                .invitedBy(by).expiresAt(expires).build()
+    }
+
+    private User invitee() {
+        def user = User.builder().id(9L).email("new@x.com").build()
+        userRepository.findByEmail("new@x.com") >> Optional.of(user)
+        user
+    }
+
+    def "accept - the invitee joins at the invited level and the invitation is consumed"() {
+        given:
+        def dad = member(1, "dad@x.com", 0)
+        invitee()
+        def pending = invitation("new@x.com", 2, dad.user)
+        invitationRepository.findById(50L) >> Optional.of(pending)
+        memberRepository.existsByUserId(9L) >> false
+
+        when:
+        service.accept("new@x.com", 50L)
+
+        then:
+        1 * householdRepository.lockById(1L)
+        1 * memberRepository.save({ it.user.id == 9L && it.level == 2 }) >> { HouseholdMember m -> m }
+        1 * invitationRepository.delete(pending)
+    }
+
+    def "accept - refused when #why"() {
+        given:
+        def dad = member(1, "dad@x.com", inviterLevel)
+        invitee()
+        invitationRepository.findById(50L) >> Optional.of(
+                invitation(email, 2, dad.user, LocalDateTime.now().plusDays(days)))
+        memberRepository.existsByUserId(9L) >> alreadyInOne
+
+        when:
+        service.accept("new@x.com", 50L)
+
+        then:
+        thrown(error)
+        0 * memberRepository.save(_)
+
+        where:
+        why                          | email       | days | inviterLevel | alreadyInOne | error
+        "it is for someone else"     | "x@x.com"   | 1    | 0            | false        | EntityNotFoundException
+        "it expired"                 | "new@x.com" | -1   | 0            | false        | EntityNotFoundException
+        "they already have one"      | "new@x.com" | 1    | 0            | true         | EntityAlreadyExistsException
+        "the inviter lost the right" | "new@x.com" | 1    | 2            | false        | BusinessException
+    }
+
+    def "removeInvitation - the invitee rejects and a manager cancels"() {
+        given:
+        def dad = member(1, "dad@x.com", 0)
+        def pending = invitation("new@x.com", 2, dad.user)
+        invitationRepository.findById(50L) >> Optional.of(pending)
+
+        when:
+        service.removeInvitation(caller, 50L)
+
+        then:
+        1 * invitationRepository.delete(pending)
+
+        where:
+        caller << ["new@x.com", "dad@x.com"]
+    }
+
+    def "removeInvitation - someone who cannot manage the invitation gets a 404"() {
+        given:
+        def dad = member(1, "dad@x.com", 0)
+        member(2, "kid@x.com", 2)
+        invitationRepository.findById(50L) >> Optional.of(invitation("new@x.com", 3, dad.user))
+
+        when:
+        service.removeInvitation("kid@x.com", 50L)
+
+        then:
+        thrown(EntityNotFoundException)
+        0 * invitationRepository.delete(_)
     }
 
     def "changeLevel - level 0 caller promotes a child to level 1"() {
@@ -383,6 +483,23 @@ class HouseholdServiceTest extends Specification {
 
         where:
         targetLevel << [0, 1]
+    }
+
+    def "leave, changeLevel and removeMember lock the household first"() {
+        given:
+        member(1, "dad@x.com", 0)
+        member(2, "kid@x.com", 2)
+
+        when:
+        action(service)
+
+        then:
+        1 * householdRepository.lockByMemberEmail("dad@x.com")
+
+        where:
+        action << [
+                { it.leave("kid@x.com"); it.changeLevel("dad@x.com", 2L, 1) },
+                { it.removeMember("dad@x.com", 2L) }]
     }
 
     def "leave - a member without management rights leaves"() {
