@@ -45,7 +45,19 @@ class ApiKeyServiceTest extends Specification {
         identity.createdBy() == 7L
     }
 
-    def "an unknown or revoked key is not found"() {
+    def "revoking marks the key, so the lookup of active ones skips it"() {
+        given:
+        ApiKey key = ApiKey.builder().id(5L).build()
+        repository.findById(5L) >> Optional.of(key)
+
+        when:
+        service.revoke(5L)
+
+        then:
+        key.revokedAt != null
+    }
+
+    def "a key with no active match is not found"() {
         given:
         repository.findByKeyHashAndRevokedAtIsNull(_) >> Optional.empty()
 
