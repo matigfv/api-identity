@@ -1,6 +1,7 @@
 package com.api.identity.entities;
 
 import com.api.identity.enums.AuditAction;
+import com.api.identity.enums.WorkspaceRole;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -55,6 +56,11 @@ public class AuditLog {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "target_user_id")
     private User targetUser;
+
+    // Solo en MEMBER_ROLE_CHANGED; null en el resto y en entradas anteriores a la columna.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "new_role")
+    private WorkspaceRole newRole;
 
     @CreationTimestamp
     @Column(name = "created_at")

@@ -1,6 +1,7 @@
 package com.api.identity.records.audit;
 
 import com.api.identity.enums.AuditAction;
+import com.api.identity.enums.WorkspaceRole;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
@@ -10,5 +11,6 @@ public record AuditLogDTO(
         AuditAction action,
         String actorEmail,
         String targetEmail,
-        LocalDateTime createdAt) implements Serializable {
+        LocalDateTime createdAt,
+        WorkspaceRole newRole) implements Serializable {
 }

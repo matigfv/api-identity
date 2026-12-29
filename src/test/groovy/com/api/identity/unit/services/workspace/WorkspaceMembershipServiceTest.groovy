@@ -492,7 +492,7 @@ class WorkspaceMembershipServiceTest extends Specification {
 
         then:
         1 * workspaceMemberRepository.save({ WorkspaceMember m -> m == targetMembership && m.role == WorkspaceRole.READ_ONLY })
-        1 * auditLogService.record(workspace, AuditAction.MEMBER_ROLE_CHANGED, actor, targetUser)
+        1 * auditLogService.record(workspace, AuditAction.MEMBER_ROLE_CHANGED, actor, targetUser, WorkspaceRole.READ_ONLY)
     }
 
     def "changeRole - a global admin who is not a member can change any member's role"() {

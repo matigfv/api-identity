@@ -19,6 +19,9 @@ import java.time.LocalDate;
 @RequiredArgsConstructor
 public class AdminSummaryService {
 
+    // El frontend oculta estos workspaces (utils/workspaceVisibility.ts); no se cuentan.
+    private static final String HIDDEN_WORKSPACE_NAME = "default";
+
     private final UserRepository userRepository;
     private final WorkspaceRepository workspaceRepository;
     private final WorkspaceInvitationRepository workspaceInvitationRepository;
@@ -29,8 +32,9 @@ public class AdminSummaryService {
 
         return new AdminSummaryDTO(
                 userRepository.count(),
-                workspaceRepository.countByIsActiveTrue(),
-                workspaceRepository.countByIsActiveTrueAndCreatedAtGreaterThanEqual(startOfMonth),
+                workspaceRepository.countByIsActiveTrueAndNameNotIgnoreCase(HIDDEN_WORKSPACE_NAME),
+                workspaceRepository.countByIsActiveTrueAndNameNotIgnoreCaseAndCreatedAtGreaterThanEqual(
+                        HIDDEN_WORKSPACE_NAME, startOfMonth),
                 workspaceInvitationRepository.countByStatus(InvitationStatus.PENDING));
     }
 }

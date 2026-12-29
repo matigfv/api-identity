@@ -198,7 +198,7 @@ public class WorkspaceMembershipService {
         targetMembership.setRole(newRole);
         workspaceMemberRepository.save(targetMembership);
 
-        auditLogService.record(targetMembership.getWorkspace(), AuditAction.MEMBER_ROLE_CHANGED, actor, targetMembership.getUser());
+        auditLogService.record(targetMembership.getWorkspace(), AuditAction.MEMBER_ROLE_CHANGED, actor, targetMembership.getUser(), newRole);
         log.info("Usuario {} cambió el rol de {} a {} en el workspace {}",
                 actor.getEmail(), targetMembership.getUser().getEmail(), newRole, workspaceId);
     }

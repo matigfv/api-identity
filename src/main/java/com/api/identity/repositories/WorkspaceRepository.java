@@ -33,7 +33,7 @@ public interface WorkspaceRepository extends JpaRepository<Workspace, Long> {
 
     List<Workspace> findAllByIsActiveTrue();
 
-    long countByIsActiveTrue();
+    long countByIsActiveTrueAndNameNotIgnoreCase(String name);
 
-    long countByIsActiveTrueAndCreatedAtGreaterThanEqual(LocalDateTime from);
+    long countByIsActiveTrueAndNameNotIgnoreCaseAndCreatedAtGreaterThanEqual(String name, LocalDateTime from);
 }

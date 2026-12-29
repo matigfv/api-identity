@@ -19,8 +19,8 @@ class AdminSummaryServiceTest extends Specification {
     def "getSummary - aggregates counts from all three repositories"() {
         given:
         userRepository.count() >> 42L
-        workspaceRepository.countByIsActiveTrue() >> 17L
-        workspaceRepository.countByIsActiveTrueAndCreatedAtGreaterThanEqual(_) >> 3L
+        workspaceRepository.countByIsActiveTrueAndNameNotIgnoreCase("default") >> 17L
+        workspaceRepository.countByIsActiveTrueAndNameNotIgnoreCaseAndCreatedAtGreaterThanEqual("default", _) >> 3L
         workspaceInvitationRepository.countByStatus(InvitationStatus.PENDING) >> 5L
 
         when:

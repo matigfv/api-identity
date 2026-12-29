@@ -4,6 +4,7 @@ import com.api.identity.entities.AuditLog;
 import com.api.identity.entities.User;
 import com.api.identity.entities.Workspace;
 import com.api.identity.enums.AuditAction;
+import com.api.identity.enums.WorkspaceRole;
 import com.api.identity.mappers.AuditLogMapper;
 import com.api.identity.records.audit.AuditLogDTO;
 import com.api.identity.repositories.AuditLogRepository;
@@ -29,11 +30,17 @@ public class AuditLogService {
 
     @Transactional
     public void record(Workspace workspace, AuditAction action, User actor, User targetUser) {
+        record(workspace, action, actor, targetUser, null);
+    }
+
+    @Transactional
+    public void record(Workspace workspace, AuditAction action, User actor, User targetUser, WorkspaceRole newRole) {
         auditLogRepository.save(AuditLog.builder()
                 .workspace(workspace)
                 .action(action)
                 .actor(actor)
                 .targetUser(targetUser)
+                .newRole(newRole)
                 .build());
     }
 

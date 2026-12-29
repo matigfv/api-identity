@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- The admin summary no longer counts workspaces named `default` (any case), which the panel hides.
 - `DELETE /v1/households/members/me` lets a member leave a household they were added to. The only
   manager cannot leave while others remain; the last member's household is deleted.
 
@@ -16,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   matching api-movements; `application.yaml` no longer sets them.
 
 ### Added
+- `MEMBER_ROLE_CHANGED` audit entries store the new role, returned as `newRole` in the audit log
+  (migration `015__add_new_role_to_audit_log.sql`; `null` for other actions and older entries).
 - `GET /v1/apis` lists the registered apps as `[{ "id", "name" }]`; `eva-client` is registered.
 - `GET /v1/workspaces/defaults[?api=name]` — the caller's default workspaces for any app (not only
   the calling app), as `[{ "api", "workspaceId" }]` ordered by app. `api` filters to one app.

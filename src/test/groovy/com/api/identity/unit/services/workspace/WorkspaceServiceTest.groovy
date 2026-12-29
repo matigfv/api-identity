@@ -176,7 +176,7 @@ class WorkspaceServiceTest extends Specification {
         given:
         userService.getAuthenticatedUser() >> owner
         auditLogService.getByWorkspace(10L) >> [
-                new AuditLogDTO(1L, AuditAction.MEMBER_JOINED, "owner@example.com", null, null)
+                new AuditLogDTO(1L, AuditAction.MEMBER_JOINED, "owner@example.com", null, null, null)
         ]
 
         when:
