@@ -1,5 +1,6 @@
 package com.api.identity.services.onboarding;
 
+import org.springframework.transaction.annotation.Isolation;
 import com.api.identity.entities.User;
 import com.api.identity.enums.UserRole;
 import com.api.identity.exceptions.EntityNotFoundException;
@@ -33,7 +34,9 @@ public class OnboardingService {
      * revierte, en vez de quedar huérfano como pasaba orquestando dos llamadas HTTP separadas
      * desde cada app cliente.
      */
-    @Transactional
+    // READ_COMMITTED here: the joined createWorkspaces cannot change it, and its name check must see
+    // what committed before it got the owner lock.
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public OnboardingStartResponse start(OnboardingStartRequest request, String api) {
         var user = userAddService.createLogInUser(request.user(), api);
         var workspaces = workspaceAddService.createWorkspaces(request.workspaces());

@@ -63,8 +63,9 @@ public class HouseholdService {
     }
 
     /** Invites by email: nobody joins without accepting, and the answer never depends on the account existing. */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public HouseholdDTO addMember(String callerEmail, String email, int level) {
+        lock(callerEmail);
         HouseholdMember caller = caller(callerEmail);
         requireCanManageMembers(caller);
         requireAssignable(caller, level);
@@ -102,7 +103,7 @@ public class HouseholdService {
                 .filter(i -> i.getEmail().equalsIgnoreCase(callerEmail) && i.getExpiresAt().isAfter(LocalDateTime.now()))
                 .orElseThrow(() -> new EntityNotFoundException("Invitacion inexistente o vencida"));
         Household household = invitation.getHousehold();
-        householdRepository.lockById(household.getId());
+        lockWhilePending(household, invitationId);
         User user = findUser(callerEmail);
         if (memberRepository.existsByUserId(user.getId())) {
             throw new EntityAlreadyExistsException("El usuario ya pertenece a un hogar");
@@ -122,14 +123,15 @@ public class HouseholdService {
     }
 
     /** The invitee rejects it, or a manager of that household cancels it. */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void removeInvitation(String callerEmail, Long invitationId) {
         HouseholdInvitation invitation = invitationRepository.findById(invitationId)
                 .filter(i -> i.getEmail().equalsIgnoreCase(callerEmail) || memberRepository.findByUserEmail(callerEmail)
                         .filter(m -> m.getHousehold().getId().equals(i.getHousehold().getId()))
-                        .filter(m -> canManageMembers(m) && m.getLevel() < i.getLevel())
+                        .filter(HouseholdService::canManageMembers)
                         .isPresent())
                 .orElseThrow(() -> new EntityNotFoundException("Invitacion inexistente"));
+        lockWhilePending(invitation.getHousehold(), invitationId);
         invitationRepository.delete(invitation);
     }
 
@@ -178,6 +180,14 @@ public class HouseholdService {
      */
     private void lock(String callerEmail) {
         householdRepository.lockByMemberEmail(callerEmail);
+    }
+
+    /** Accept, reject and cancel race for the same row: whoever gets the lock second finds it gone. */
+    private void lockWhilePending(Household household, Long invitationId) {
+        householdRepository.lockById(household.getId());
+        if (!invitationRepository.existsById(invitationId)) {
+            throw new EntityNotFoundException("Invitacion inexistente o vencida");
+        }
     }
 
     private HouseholdMember caller(String email) {

@@ -284,6 +284,7 @@ class HouseholdServiceTest extends Specification {
         invitee()
         def pending = invitation("new@x.com", 2, dad.user)
         invitationRepository.findById(50L) >> Optional.of(pending)
+        invitationRepository.existsById(50L) >> true
         memberRepository.existsByUserId(9L) >> false
 
         when:
@@ -302,6 +303,7 @@ class HouseholdServiceTest extends Specification {
         invitationRepository.findById(50L) >> Optional.of(
                 invitation(email, 2, dad.user, LocalDateTime.now().plusDays(days)))
         memberRepository.existsByUserId(9L) >> alreadyInOne
+        invitationRepository.existsById(50L) >> true
 
         when:
         service.accept("new@x.com", 50L)
@@ -322,6 +324,7 @@ class HouseholdServiceTest extends Specification {
         given:
         def dad = member(1, "dad@x.com", 0)
         def pending = invitation("new@x.com", 2, dad.user)
+        invitationRepository.existsById(50L) >> true
         invitationRepository.findById(50L) >> Optional.of(pending)
 
         when:
@@ -485,21 +488,42 @@ class HouseholdServiceTest extends Specification {
         targetLevel << [0, 1]
     }
 
-    def "leave, changeLevel and removeMember lock the household first"() {
+    def "#write locks the household before reading the caller"() {
         given:
-        member(1, "dad@x.com", 0)
+        def dad = member(1, "dad@x.com", 0)
         member(2, "kid@x.com", 2)
+        rateLimiter.tryAcquire(*_) >> true
+        invitationRepository.findByHouseholdIdAndEmail(*_) >> Optional.empty()
 
         when:
         action(service)
 
         then:
-        1 * householdRepository.lockByMemberEmail("dad@x.com")
+        1 * householdRepository.lockByMemberEmail(who)
+
+        then:
+        (1.._) * memberRepository.findByUserEmail(who) >> Optional.of(who == "dad@x.com" ? dad : members[1])
 
         where:
-        action << [
-                { it.leave("kid@x.com"); it.changeLevel("dad@x.com", 2L, 1) },
-                { it.removeMember("dad@x.com", 2L) }]
+        write          | who         | action
+        "leave"        | "kid@x.com" | { it.leave("kid@x.com") }
+        "changeLevel"  | "dad@x.com" | { it.changeLevel("dad@x.com", 2L, 1) }
+        "removeMember" | "dad@x.com" | { it.removeMember("dad@x.com", 2L) }
+    }
+
+    def "accept - a cancelled invitation that was already read cannot be accepted"() {
+        given:
+        def dad = member(1, "dad@x.com", 0)
+        invitee()
+        invitationRepository.findById(50L) >> Optional.of(invitation("new@x.com", 2, dad.user))
+        invitationRepository.existsById(50L) >> false
+
+        when:
+        service.accept("new@x.com", 50L)
+
+        then:
+        thrown(EntityNotFoundException)
+        0 * memberRepository.save(_)
     }
 
     def "leave - a member without management rights leaves"() {

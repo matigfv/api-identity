@@ -95,9 +95,6 @@ public class WorkspaceService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void renameWorkspace(Long workspaceId, String newName) {
         var actor = userService.getAuthenticatedUser();
-        var workspace = workspaceRepository.findById(workspaceId)
-                .filter(Workspace::isActive)
-                .orElseThrow(() -> new EntityNotFoundException("El workspace no existe"));
         var owner = workspaceMemberRepository.findByWorkspaceId(workspaceId).stream()
                 .filter(m -> m.getRole() == WorkspaceRole.OWNER)
                 .findFirst();
@@ -107,6 +104,11 @@ public class WorkspaceService {
             throw new PermissionDeniedException("Solo el OWNER del workspace o un administrador pueden renombrarlo");
         }
 
+        // Loaded after the lock, so the previous name in the audit log is the one being replaced.
+        owner.ifPresent(m -> workspaceRepository.lockOwner(m.getUser().getId()));
+        var workspace = workspaceRepository.findById(workspaceId)
+                .filter(Workspace::isActive)
+                .orElseThrow(() -> new EntityNotFoundException("El workspace no existe"));
         var name = newName.strip();
         // "default" is the hidden per-app workspace: neither renamed nor taken as a name.
         if (name.isEmpty() || "default".equalsIgnoreCase(name) || "default".equalsIgnoreCase(workspace.getName())) {
@@ -115,7 +117,6 @@ public class WorkspaceService {
         if (name.equals(workspace.getName())) {
             return;
         }
-        owner.ifPresent(m -> workspaceRepository.lockOwner(m.getUser().getId()));
         boolean taken = owner.map(m -> workspaceRepository
                         .findByOwnerIdAndNameIn(m.getUser().getId(), List.of(name), WorkspaceRole.OWNER)
                         .stream()
