@@ -58,6 +58,13 @@ public class HouseholdController {
         return householdService.changeLevel(SecurityUtils.currentEmail(), userId, request.level());
     }
 
+    @Operation(summary = "El usuario autenticado sale de su hogar")
+    @DeleteMapping("/members/me")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void leave() {
+        householdService.leave(SecurityUtils.currentEmail());
+    }
+
     @Operation(summary = "Quita un miembro del hogar")
     @DeleteMapping("/members/{userId}")
     public HouseholdDTO removeMember(@PathVariable Long userId) {

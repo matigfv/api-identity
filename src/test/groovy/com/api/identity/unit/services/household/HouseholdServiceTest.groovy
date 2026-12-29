@@ -384,4 +384,54 @@ class HouseholdServiceTest extends Specification {
         where:
         targetLevel << [0, 1]
     }
+
+    def "leave - a member without management rights leaves"() {
+        given:
+        member(1, "dad@x.com", 0)
+        def kid = member(2, "kid@x.com", 2)
+
+        when:
+        service.leave("kid@x.com")
+
+        then:
+        1 * memberRepository.delete(kid)
+        0 * householdRepository.delete(_)
+    }
+
+    def "leave - the last member also deletes the household"() {
+        given:
+        def dad = member(1, "dad@x.com", 0)
+
+        when:
+        service.leave("dad@x.com")
+
+        then:
+        1 * memberRepository.delete(dad)
+        1 * householdRepository.delete(household)
+    }
+
+    def "leave - a manager leaves when another manager remains"() {
+        given:
+        def dad = member(1, "dad@x.com", 0)
+        member(2, "mom@x.com", 1)
+
+        when:
+        service.leave("dad@x.com")
+
+        then:
+        1 * memberRepository.delete(dad)
+    }
+
+    def "leave - the only manager cannot leave members behind"() {
+        given:
+        member(1, "dad@x.com", 0)
+        member(2, "kid@x.com", 2)
+
+        when:
+        service.leave("dad@x.com")
+
+        then:
+        thrown(BusinessException)
+        0 * memberRepository.delete(_)
+    }
 }

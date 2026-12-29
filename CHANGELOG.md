@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `DELETE /v1/households/members/me` lets a member leave a household they were added to. The only
+  manager cannot leave while others remain; the last member's household is deleted.
+
 ### Changed
 - CORS origins now live only in the `dev` profile (localhost) and `CORS_ALLOWED_ORIGINS` (prod),
   matching api-movements; `application.yaml` no longer sets them.

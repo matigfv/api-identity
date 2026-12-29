@@ -81,6 +81,23 @@ public class HouseholdService {
         return toDto(caller);
     }
 
+    /** Any member may leave, so being added by someone else is never permanent. */
+    @Transactional
+    public void leave(String callerEmail) {
+        HouseholdMember me = caller(callerEmail);
+        Household household = me.getHousehold();
+        var others = memberRepository.findByHouseholdIdOrderByLevelAscIdAsc(household.getId()).stream()
+                .filter(m -> !m.getId().equals(me.getId()))
+                .toList();
+        if (!others.isEmpty() && canManageMembers(me) && others.stream().noneMatch(HouseholdService::canManageMembers)) {
+            throw new BusinessException("Sos la unica persona que puede administrar el hogar");
+        }
+        memberRepository.delete(me);
+        if (others.isEmpty()) {
+            householdRepository.delete(household);
+        }
+    }
+
     private HouseholdMember caller(String email) {
         return memberRepository.findByUserEmail(email)
                 .orElseThrow(() -> new EntityNotFoundException("El usuario no pertenece a un hogar"));
