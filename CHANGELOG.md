@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- CORS origins now live only in the `dev` profile (localhost) and `CORS_ALLOWED_ORIGINS` (prod),
+  matching api-movements; `application.yaml` no longer sets them.
+
 ### Added
 - `GET /v1/apis` lists the registered apps as `[{ "id", "name" }]`; `eva-client` is registered.
 - `GET /v1/workspaces/defaults[?api=name]` — the caller's default workspaces for any app (not only
