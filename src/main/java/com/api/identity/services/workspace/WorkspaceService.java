@@ -1,5 +1,8 @@
 package com.api.identity.services.workspace;
 
+import com.api.identity.enums.UserRole;
+import com.api.identity.exceptions.BusinessException;
+import com.api.identity.exceptions.PermissionDeniedException;
 import com.api.identity.entities.Workspace;
 import com.api.identity.enums.AuditAction;
 import com.api.identity.enums.WorkspaceRole;
@@ -86,6 +89,39 @@ public class WorkspaceService {
     public void removeMember(Long workspaceId, Long targetUserId) {
         var actor = userService.getAuthenticatedUser();
         workspaceMembershipService.removeMembership(workspaceId, actor, targetUserId);
+    }
+
+    @Transactional
+    public void renameWorkspace(Long workspaceId, String newName) {
+        var actor = userService.getAuthenticatedUser();
+        var workspace = workspaceRepository.findById(workspaceId)
+                .filter(Workspace::isActive)
+                .orElseThrow(() -> new EntityNotFoundException("El workspace no existe"));
+        var owner = workspaceMemberRepository.findByWorkspaceId(workspaceId).stream()
+                .filter(m -> m.getRole() == WorkspaceRole.OWNER)
+                .findFirst();
+
+        boolean isOwner = owner.map(m -> m.getUser().getId().equals(actor.getId())).orElse(false);
+        if (!isOwner && !actor.getUserRoles().contains(UserRole.ROLE_ADMIN)) {
+            throw new PermissionDeniedException("Solo el OWNER del workspace o un administrador pueden renombrarlo");
+        }
+
+        var name = newName.strip();
+        // "default" is the hidden per-app workspace: neither renamed nor taken as a name.
+        if (name.isEmpty() || "default".equalsIgnoreCase(name) || "default".equalsIgnoreCase(workspace.getName())) {
+            throw new BusinessException("Ese nombre no está permitido");
+        }
+        boolean taken = owner.map(m -> workspaceRepository
+                        .findByOwnerIdAndNameIn(m.getUser().getId(), List.of(name), WorkspaceRole.OWNER)
+                        .stream()
+                        .anyMatch(other -> !other.getId().equals(workspaceId)))
+                .orElse(false);
+        if (taken) {
+            throw new BusinessException("El propietario ya tiene un workspace con ese nombre");
+        }
+
+        workspace.setName(name);
+        auditLogService.record(workspace, AuditAction.WORKSPACE_RENAMED, actor, null);
     }
 
     @Transactional

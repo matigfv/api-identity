@@ -4,8 +4,11 @@ import com.api.identity.entities.User
 import com.api.identity.entities.Workspace
 import com.api.identity.entities.WorkspaceMember
 import com.api.identity.enums.AuditAction
+import com.api.identity.enums.UserRole
 import com.api.identity.enums.WorkspaceRole
+import com.api.identity.exceptions.BusinessException
 import com.api.identity.exceptions.EntityNotFoundException
+import com.api.identity.exceptions.PermissionDeniedException
 import com.api.identity.mappers.AdminWorkspaceMapper
 import com.api.identity.mappers.WorkspaceMapper
 import com.api.identity.mappers.WorkspaceMemberMapper
@@ -258,5 +261,88 @@ class WorkspaceServiceTest extends Specification {
         1 * adminWorkspaceMapper.toMemberSummaries([]) >> []
         1 * adminWorkspaceMapper.toAdminWorkspaceSummaryDTO(empty, []) >> emptyDTO
         result == [emptyDTO]
+    }
+
+    private WorkspaceMember member(User user, WorkspaceRole role) {
+        WorkspaceMember.builder().workspace(workspace).user(user).role(role).build()
+    }
+
+    def "renameWorkspace - the owner renames it, trimmed, and it is audited"() {
+        given:
+        userService.getAuthenticatedUser() >> owner
+        workspaceRepository.findById(10L) >> Optional.of(workspace)
+        workspaceMemberRepository.findByWorkspaceId(10L) >> [member(owner, WorkspaceRole.OWNER)]
+        workspaceRepository.findByOwnerIdAndNameIn(1L, ["Familia"], WorkspaceRole.OWNER) >> []
+
+        when:
+        service.renameWorkspace(10L, "  Familia  ")
+
+        then:
+        workspace.name == "Familia"
+        1 * auditLogService.record(workspace, AuditAction.WORKSPACE_RENAMED, owner, null)
+    }
+
+    def "renameWorkspace - an admin who is not a member can rename it"() {
+        given:
+        def admin = User.builder().id(9L).userRoles([UserRole.ROLE_ADMIN] as Set).build()
+        userService.getAuthenticatedUser() >> admin
+        workspaceRepository.findById(10L) >> Optional.of(workspace)
+        workspaceMemberRepository.findByWorkspaceId(10L) >> [member(owner, WorkspaceRole.OWNER)]
+        workspaceRepository.findByOwnerIdAndNameIn(1L, ["Familia"], WorkspaceRole.OWNER) >> []
+
+        when:
+        service.renameWorkspace(10L, "Familia")
+
+        then:
+        workspace.name == "Familia"
+    }
+
+    def "renameWorkspace - a collaborator cannot rename it"() {
+        given:
+        def other = User.builder().id(2L).userRoles([] as Set).build()
+        userService.getAuthenticatedUser() >> other
+        workspaceRepository.findById(10L) >> Optional.of(workspace)
+        workspaceMemberRepository.findByWorkspaceId(10L) >> [
+                member(owner, WorkspaceRole.OWNER), member(other, WorkspaceRole.COLLABORATOR)]
+
+        when:
+        service.renameWorkspace(10L, "Familia")
+
+        then:
+        thrown(PermissionDeniedException)
+        workspace.name == "Casa"
+    }
+
+    def "renameWorkspace - rejects '#name'"() {
+        given:
+        userService.getAuthenticatedUser() >> owner
+        workspaceRepository.findById(10L) >> Optional.of(workspace)
+        workspaceMemberRepository.findByWorkspaceId(10L) >> [member(owner, WorkspaceRole.OWNER)]
+        workspaceRepository.findByOwnerIdAndNameIn(1L, ["Trabajo"], WorkspaceRole.OWNER) >> [
+                Workspace.builder().id(11L).name("Trabajo").build()]
+
+        when:
+        service.renameWorkspace(10L, name)
+
+        then:
+        thrown(BusinessException)
+        workspace.name == "Casa"
+
+        where:
+        name << ["   ", "Default", "Trabajo"]
+    }
+
+    def "renameWorkspace - the hidden default workspace cannot be renamed"() {
+        given:
+        def hidden = Workspace.builder().id(10L).name("Default").build()
+        userService.getAuthenticatedUser() >> owner
+        workspaceRepository.findById(10L) >> Optional.of(hidden)
+        workspaceMemberRepository.findByWorkspaceId(10L) >> [member(owner, WorkspaceRole.OWNER)]
+
+        when:
+        service.renameWorkspace(10L, "Familia")
+
+        then:
+        thrown(BusinessException)
     }
 }

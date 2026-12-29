@@ -1,5 +1,6 @@
 package com.api.identity.controllers;
 
+import com.api.identity.records.workspaces.RenameWorkspaceDTO;
 import com.api.identity.records.audit.AuditLogDTO;
 import com.api.identity.records.workspaces.AddWorkspaceRecord;
 import com.api.identity.records.workspaces.DefaultWorkspaceDTO;
@@ -326,4 +327,10 @@ public class WorkspaceController {
         return workspaceService.getWorkspaceAuditLog(workspaceId);
     }
 
+    @Operation(summary = "Renames a workspace; only its OWNER or an administrator")
+    @PatchMapping("/{workspaceId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void renameWorkspace(@PathVariable Long workspaceId, @Valid @RequestBody RenameWorkspaceDTO dto) {
+        workspaceService.renameWorkspace(workspaceId, dto.name());
+    }
 }

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `PATCH /v1/workspaces/{id}` renames a workspace (owner or admin), recorded in the audit log.
+
 ### Fixed
 - The admin summary no longer counts workspaces named `default` (any case), which the panel hides.
 - `DELETE /v1/households/members/me` lets a member leave a household they were added to. The only
