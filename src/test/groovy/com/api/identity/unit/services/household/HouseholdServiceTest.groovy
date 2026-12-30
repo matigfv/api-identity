@@ -1,21 +1,21 @@
 package com.api.identity.unit.services.household
 
-import com.api.identity.entities.Household
-import com.api.identity.entities.HouseholdInvitation
-import com.api.identity.entities.HouseholdMember
-import com.api.identity.entities.User
-import com.api.identity.exceptions.BusinessException
-import com.api.identity.exceptions.EntityAlreadyExistsException
-import com.api.identity.exceptions.EntityNotFoundException
-import com.api.identity.exceptions.PermissionDeniedException
-import com.api.identity.exceptions.RateLimitExceededException
-import com.api.identity.repositories.HouseholdInvitationRepository
-import com.api.identity.services.ratelimit.RateLimiterService
+import com.api.identity.domain.households.Household
+import com.api.identity.domain.households.HouseholdInvitation
+import com.api.identity.domain.households.HouseholdMember
+import com.api.identity.domain.users.User
+import com.api.identity.shared.exception.BusinessException
+import com.api.identity.shared.exception.EntityAlreadyExistsException
+import com.api.identity.shared.exception.EntityNotFoundException
+import com.api.identity.shared.exception.PermissionDeniedException
+import com.api.identity.shared.exception.RateLimitExceededException
+import com.api.identity.domain.households.HouseholdInvitationRepository
+import com.api.identity.shared.ratelimit.RateLimiterService
 import java.time.LocalDateTime
-import com.api.identity.repositories.HouseholdMemberRepository
-import com.api.identity.repositories.HouseholdRepository
-import com.api.identity.repositories.UserRepository
-import com.api.identity.services.household.HouseholdService
+import com.api.identity.domain.households.HouseholdMemberRepository
+import com.api.identity.domain.households.HouseholdRepository
+import com.api.identity.domain.users.UserRepository
+import com.api.identity.application.households.HouseholdService
 import spock.lang.Specification
 
 class HouseholdServiceTest extends Specification {

@@ -1,17 +1,17 @@
 package com.api.identity.unit.services.workspace
 
-import com.api.identity.entities.Api
-import com.api.identity.entities.DefaultWorkspace
-import com.api.identity.entities.User
-import com.api.identity.entities.Workspace
-import com.api.identity.exceptions.EntityNotFoundException
-import com.api.identity.repositories.DefaultWorkspaceRepository
-import com.api.identity.records.workspaces.DefaultWorkspaceDTO
-import com.api.identity.repositories.WorkspaceRepository
-import com.api.identity.services.api.ApiService
-import com.api.identity.services.user.UserService
-import com.api.identity.services.workspace.DefaultWorkspaceService
-import com.api.identity.services.workspace.WorkspaceMembershipService
+import com.api.identity.domain.apikeys.Api
+import com.api.identity.domain.workspaces.DefaultWorkspace
+import com.api.identity.domain.users.User
+import com.api.identity.domain.workspaces.Workspace
+import com.api.identity.shared.exception.EntityNotFoundException
+import com.api.identity.domain.workspaces.DefaultWorkspaceRepository
+import com.api.identity.domain.workspaces.DefaultWorkspaceDTO
+import com.api.identity.domain.workspaces.WorkspaceRepository
+import com.api.identity.application.apikeys.ApiService
+import com.api.identity.application.users.UserService
+import com.api.identity.application.workspaces.DefaultWorkspaceService
+import com.api.identity.application.workspaces.WorkspaceMembershipService
 import spock.lang.Specification
 
 class DefaultWorkspaceServiceTest extends Specification {

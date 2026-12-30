@@ -1,7 +1,7 @@
 package com.api.identity.unit.services.api
 
-import com.api.identity.exceptions.PermissionDeniedException
-import com.api.identity.services.api.SourceServiceResolver
+import com.api.identity.shared.exception.PermissionDeniedException
+import com.api.identity.application.apikeys.SourceServiceResolver
 import org.springframework.security.oauth2.jwt.Jwt
 import spock.lang.Specification
 

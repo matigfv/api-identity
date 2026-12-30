@@ -1,11 +1,11 @@
 package com.api.identity.unit.services.api
 
-import com.api.identity.entities.Api
-import com.api.identity.mappers.ApiMapper
+import com.api.identity.domain.apikeys.Api
+import com.api.identity.application.apikeys.ApiMapper
 import org.mapstruct.factory.Mappers
-import com.api.identity.records.api.ApiDTO
-import com.api.identity.repositories.ApiRepository
-import com.api.identity.services.api.ApiService
+import com.api.identity.dto.apikeys.ApiDTO
+import com.api.identity.domain.apikeys.ApiRepository
+import com.api.identity.application.apikeys.ApiService
 import spock.lang.Specification
 
 class ApiServiceTest extends Specification {

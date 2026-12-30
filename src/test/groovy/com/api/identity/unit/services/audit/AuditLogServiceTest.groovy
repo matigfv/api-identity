@@ -1,13 +1,13 @@
 package com.api.identity.unit.services.audit
 
-import com.api.identity.entities.AuditLog
-import com.api.identity.entities.User
-import com.api.identity.entities.Workspace
-import com.api.identity.enums.AuditAction
-import com.api.identity.mappers.AuditLogMapper
-import com.api.identity.records.audit.AuditLogDTO
-import com.api.identity.repositories.AuditLogRepository
-import com.api.identity.services.audit.AuditLogService
+import com.api.identity.domain.audit.AuditLog
+import com.api.identity.domain.users.User
+import com.api.identity.domain.workspaces.Workspace
+import com.api.identity.domain.audit.AuditAction
+import com.api.identity.application.audit.AuditLogMapper
+import com.api.identity.dto.audit.AuditLogDTO
+import com.api.identity.domain.audit.AuditLogRepository
+import com.api.identity.application.audit.AuditLogService
 import spock.lang.Specification
 
 class AuditLogServiceTest extends Specification {

@@ -1,10 +1,10 @@
 package com.api.identity.unit.mappers
 
-import com.api.identity.entities.User
-import com.api.identity.entities.Workspace
-import com.api.identity.entities.WorkspaceMember
-import com.api.identity.enums.WorkspaceRole
-import com.api.identity.mappers.WorkspaceMemberMapper
+import com.api.identity.domain.users.User
+import com.api.identity.domain.workspaces.Workspace
+import com.api.identity.domain.workspaces.WorkspaceMember
+import com.api.identity.domain.workspaces.WorkspaceRole
+import com.api.identity.application.workspaces.WorkspaceMemberMapper
 import spock.lang.Specification
 
 import java.time.LocalDateTime
@@ -30,8 +30,8 @@ class WorkspaceMemberMapperTest extends Specification {
         result.size() == 1
         def dto = result[0]
         dto.metadata().memberDetails().size() == 2
-        dto.metadata().memberDetails()[0] == new com.api.identity.records.workspaces.WorkspaceMemberDTO.MemberDetail(10L, "owner@example.com", WorkspaceRole.OWNER)
-        dto.metadata().memberDetails()[1] == new com.api.identity.records.workspaces.WorkspaceMemberDTO.MemberDetail(11L, "collab@example.com", WorkspaceRole.COLLABORATOR)
+        dto.metadata().memberDetails()[0] == new com.api.identity.dto.workspaces.WorkspaceMemberDTO.MemberDetail(10L, "owner@example.com", WorkspaceRole.OWNER)
+        dto.metadata().memberDetails()[1] == new com.api.identity.dto.workspaces.WorkspaceMemberDTO.MemberDetail(11L, "collab@example.com", WorkspaceRole.COLLABORATOR)
         dto.metadata().role() == WorkspaceRole.OWNER
     }
 

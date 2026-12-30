@@ -1,17 +1,17 @@
 package com.api.identity.unit.services.onboarding
 
-import com.api.identity.enums.UserType
-import com.api.identity.records.onboarding.OnboardingStartRequest
-import com.api.identity.records.user.UserMe
-import com.api.identity.records.user.UserToAdd
-import com.api.identity.records.workspaces.AddWorkspaceRecord
-import com.api.identity.records.workspaces.WorkspaceAdded
-import com.api.identity.repositories.OnboardingDoneRepository
-import com.api.identity.repositories.UserRepository
-import com.api.identity.services.onboarding.OnboardingService
-import com.api.identity.services.user.UserAddService
-import com.api.identity.services.user.UserService
-import com.api.identity.services.workspace.WorkspaceAddService
+import com.api.identity.domain.users.UserType
+import com.api.identity.dto.onboarding.OnboardingStartRequest
+import com.api.identity.dto.users.UserMe
+import com.api.identity.dto.users.UserToAdd
+import com.api.identity.dto.workspaces.AddWorkspaceRecord
+import com.api.identity.dto.workspaces.WorkspaceAdded
+import com.api.identity.domain.onboarding.OnboardingDoneRepository
+import com.api.identity.domain.users.UserRepository
+import com.api.identity.application.onboarding.OnboardingService
+import com.api.identity.application.users.UserAddService
+import com.api.identity.application.users.UserService
+import com.api.identity.application.workspaces.WorkspaceAddService
 import spock.lang.Specification
 
 class OnboardingServiceTest extends Specification {

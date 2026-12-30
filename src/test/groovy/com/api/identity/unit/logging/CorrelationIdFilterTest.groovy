@@ -1,7 +1,7 @@
 package com.api.identity.unit.logging
 
-import com.api.identity.logging.CorrelationIdFilter
-import com.api.identity.logging.CorrelationIdHolder
+import com.api.identity.shared.logging.CorrelationIdFilter
+import com.api.identity.shared.logging.CorrelationIdHolder
 import jakarta.servlet.FilterChain
 import org.slf4j.MDC
 import org.springframework.mock.web.MockFilterChain

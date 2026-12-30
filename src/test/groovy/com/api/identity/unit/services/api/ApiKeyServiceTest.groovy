@@ -1,14 +1,14 @@
 package com.api.identity.unit.services.api
 
-import com.api.identity.entities.Api
-import com.api.identity.entities.ApiKey
-import com.api.identity.entities.User
-import com.api.identity.exceptions.EntityNotFoundException
-import com.api.identity.records.apikey.CreateApiKeyRequest
-import com.api.identity.repositories.ApiKeyRepository
-import com.api.identity.services.api.ApiKeyService
-import com.api.identity.services.api.ApiService
-import com.api.identity.services.user.UserService
+import com.api.identity.domain.apikeys.Api
+import com.api.identity.domain.apikeys.ApiKey
+import com.api.identity.domain.users.User
+import com.api.identity.shared.exception.EntityNotFoundException
+import com.api.identity.dto.apikeys.CreateApiKeyRequest
+import com.api.identity.domain.apikeys.ApiKeyRepository
+import com.api.identity.application.apikeys.ApiKeyService
+import com.api.identity.application.apikeys.ApiService
+import com.api.identity.application.users.UserService
 import spock.lang.Specification
 
 class ApiKeyServiceTest extends Specification {

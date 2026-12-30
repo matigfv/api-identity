@@ -1,10 +1,10 @@
 package com.api.identity.unit.services.admin
 
-import com.api.identity.enums.InvitationStatus
-import com.api.identity.repositories.UserRepository
-import com.api.identity.repositories.WorkspaceInvitationRepository
-import com.api.identity.repositories.WorkspaceRepository
-import com.api.identity.services.admin.AdminSummaryService
+import com.api.identity.domain.workspaces.InvitationStatus
+import com.api.identity.domain.users.UserRepository
+import com.api.identity.domain.workspaces.WorkspaceInvitationRepository
+import com.api.identity.domain.workspaces.WorkspaceRepository
+import com.api.identity.application.admin.AdminSummaryService
 import spock.lang.Specification
 
 class AdminSummaryServiceTest extends Specification {

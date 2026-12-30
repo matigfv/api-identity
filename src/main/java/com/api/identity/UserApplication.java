@@ -1,8 +1,8 @@
 package com.api.identity;
 
-import com.api.identity.configuration.WebBindingRuntimeHints;
-import com.api.identity.configuration.properties.CorsProperties;
-import com.api.identity.configuration.properties.JwtProperties;
+import com.api.identity.shared.config.WebBindingRuntimeHints;
+import com.api.identity.shared.config.properties.CorsProperties;
+import com.api.identity.shared.config.properties.JwtProperties;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;

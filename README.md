@@ -122,17 +122,22 @@ El diagrama de arriba resume el flujo: cada request pasa por Spring Security (JW
 - **Trazabilidad:** `CorrelationIdFilter` propaga `X-Correlation-Id` en cada request.
 - **Monitoreo:** `/actuator/health`, `/actuator/info` y `/actuator/metrics` son públicos; el resto de `/actuator/**` requiere admin.
 
+Puertos y adaptadores, igual que api-movements: la capa es la raíz y adentro van las features.
+
 ```
 src/main/java/com/api/identity/
-├── controllers/    # REST bajo /v1: users, onboarding, workspaces, invitations, admin
-├── services/       # Dominio: usuarios, workspaces, invitaciones, auditoría, rate limit
-├── entities/       # Entidades JPA
-├── events/         # Eventos publicados en RabbitMQ
-├── security/       # Resource server JWT y roles
-├── configuration/  # RabbitMQ, OpenAPI, CORS, hints de GraalVM
-└── demo/           # Seeder del perfil demo
-docs/               # Diagrama de arquitectura del README
+├── api/<feature>/             # Controllers REST bajo /v1, sin lógica
+├── application/<feature>/     # Services y mappers MapStruct
+├── domain/<feature>/          # Entidades JPA, enums y puertos (interfaces XRepository)
+├── dto/<feature>/             # Records de entrada y salida
+├── event/<feature>/           # Eventos publicados en RabbitMQ
+├── infrastructure/<feature>/  # Adaptadores (JpaXRepository) y publishers
+│   └── datasource/jpa/        # Interfaces Spring Data (XJpaRepository)
+└── shared/                    # config, security, exception, logging, ratelimit, demo
+docs/                          # Diagrama de arquitectura del README
 ```
+
+Los services inyectan siempre el puerto. `PackageDependencyRulesTest` verifica las reglas entre capas.
 
 ## Despliegue
 
