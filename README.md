@@ -141,6 +141,8 @@ Los services inyectan siempre el puerto. `PackageDependencyRulesTest` verifica l
 
 ## Despliegue
 
+La CI también publica `mferrerovilas/identity`: la API y el frontend en un solo contenedor (`Dockerfile.web`). Montá tu propio `/app/web/config.js` con la URL de tu Keycloak. La API manda una CSP que permite hablar con el origen del issuer; si el navegador usa otra URL para Keycloak, ponela en `WEB_AUTH_ORIGIN`.
+
 La CI construye una imagen nativa y la publica. En producción hacen falta, entre otras, las credenciales de MySQL (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`), RabbitMQ, Redis (`REDIS_PORT`) y el issuer de Keycloak; `CORS_ALLOWED_ORIGINS` define el origen del frontend. Revisá `application-prod.yaml` para la lista completa.
 
 ## Contribuir

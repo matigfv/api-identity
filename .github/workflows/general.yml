@@ -178,3 +178,19 @@ jobs:
           tags: |
             ${{ env.IMAGE_NAME }}:${{ steps.version.outputs.version }}
             ${{ github.ref_name == 'main' && format('{0}:latest', env.IMAGE_NAME) || '' }}
+
+      - name: Build & Push all-in-one image
+        if: github.ref_name == 'main'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: Dockerfile.web
+          push: true
+          platforms: linux/arm64
+          provenance: false
+          sbom: false
+          build-args: |
+            API_IMAGE=${{ env.IMAGE_NAME }}:${{ steps.version.outputs.version }}
+          tags: |
+            mferrerovilas/identity:${{ steps.version.outputs.version }}
+            mferrerovilas/identity:latest

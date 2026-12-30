@@ -1,0 +1,9 @@
+ARG API_IMAGE=mferrerovilas/api-identity:latest
+ARG WEB_IMAGE=mferrerovilas/fe-identity:latest
+
+FROM ${WEB_IMAGE} AS web
+
+FROM ${API_IMAGE}
+
+COPY --from=web /usr/share/nginx/html /app/web
+COPY web/config.js /app/web/config.js
