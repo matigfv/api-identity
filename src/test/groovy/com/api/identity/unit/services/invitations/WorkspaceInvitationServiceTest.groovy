@@ -49,11 +49,6 @@ class WorkspaceInvitationServiceTest extends Specification {
             rateLimiterService,
             auditLogService)
 
-    // Nada de default global acá a propósito: en Spock, la interacción declarada PRIMERO gana
-    // cuando varias matchean (no la última) — un default de setup()/field siempre le gana a un
-    // stub más específico puesto después en el given: de un test puntual. Cada test que necesita
-    // que el rate limiter deje pasar lo stubea explícitamente; el test que verifica el rechazo
-    // no stubea nada y aprovecha que un Mock sin stub devuelve `false` para un boolean.
     def inviter = User.builder().id(1L).email("owner@example.com").build()
     def invited = User.builder().id(2L).email("invited@example.com").build()
     def workspace = Workspace.builder().id(10L).name("Casa").build()
@@ -145,8 +140,6 @@ class WorkspaceInvitationServiceTest extends Specification {
     def "sendInvitation - throws RateLimitExceededException and creates nothing when the limiter rejects"() {
         given:
         userService.getAuthenticatedUser() >> inviter
-        // Sin stub para tryAcquire: un Mock sin interacción declarada devuelve `false` para un
-        // método que retorna boolean, que es justo el escenario "límite excedido" que queremos.
 
         when:
         service.sendInvitation(10L, new WorkspaceSendInvitationDTO(10L, ["invited@example.com"], WorkspaceRole.COLLABORATOR))
@@ -403,7 +396,6 @@ class WorkspaceInvitationServiceTest extends Specification {
                 .status(InvitationStatus.PENDING).expiresAt(pastExpiry).build()
         userService.getAuthenticatedUser() >> inviter
         workspaceInvitationRepository.findById(5L) >> Optional.of(invitation)
-        // Sin stub para tryAcquire: un Mock sin interacción declarada devuelve `false`.
 
         when:
         service.resendInvitation(5L)

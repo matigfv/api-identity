@@ -28,14 +28,6 @@ public class OnboardingService {
     private final UserAddService userAddService;
     private final WorkspaceAddService workspaceAddService;
 
-    /**
-     * Crea el usuario (o lo reutiliza si ya existe) y sus workspaces iniciales en una única
-     * transacción — si la creación de workspaces falla, el usuario recién creado también se
-     * revierte, en vez de quedar huérfano como pasaba orquestando dos llamadas HTTP separadas
-     * desde cada app cliente.
-     */
-    // READ_COMMITTED here: the joined createWorkspaces cannot change it, and its name check must see
-    // what committed before it got the owner lock.
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public OnboardingStartResponse start(OnboardingStartRequest request, String api) {
         var user = userAddService.createLogInUser(request.user(), api);

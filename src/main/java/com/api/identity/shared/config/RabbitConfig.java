@@ -9,13 +9,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import tools.jackson.databind.json.JsonMapper;
 
-/**
- * api-identity only publishes onto this exchange (workspace/invitation events) — it has no
- * listeners of its own. Consumers (api-movements, api-keep) declare their own durable queue
- * bound to {@link #IDENTITY_TOPIC_EXCHANGE} with the routing key they care about; they also
- * declare this same exchange (same name/type) so binding works regardless of which service
- * starts first.
- */
 @Configuration
 public class RabbitConfig {
 

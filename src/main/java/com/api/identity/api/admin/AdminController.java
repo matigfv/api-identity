@@ -18,11 +18,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/**
- * Endpoints administrativos — todo bajo /v1/admin requiere ROLE_ADMIN, forzado a nivel de
- * SecurityConfiguration (no solo acá), así que un nuevo método en este controller queda
- * protegido aunque alguien se olvide de anotarlo. Mismo patrón que api-movements.
- */
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/v1/admin")

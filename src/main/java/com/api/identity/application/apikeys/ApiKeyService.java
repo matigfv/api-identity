@@ -73,7 +73,6 @@ public class ApiKeyService {
         }
     }
 
-    /** No user needed: holding the key is the credential, and it only reveals what that key is. */
     @Transactional(readOnly = true)
     public ApiKeyIdentity introspect(String key) {
         return apiKeyRepository.findByKeyHashAndRevokedAtIsNull(hash(key))

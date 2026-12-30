@@ -56,9 +56,6 @@ public class WorkspaceInvitation {
     @Builder.Default
     private InvitationStatus status = InvitationStatus.PENDING;
 
-    // Rol con el que el invitado se une si acepta — lo elige quien invita (ver
-    // WorkspaceSendInvitationDTO), nunca OWNER. WorkspaceMembershipService.addMembership lo aplica
-    // tal cual al aceptar, en vez de hardcodear COLLABORATOR como antes.
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private WorkspaceRole role;
@@ -71,8 +68,6 @@ public class WorkspaceInvitation {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
-    // Fijado una vez en sendInvitation (o refrescado en resendInvitation) — nunca calculado a
-    // partir de createdAt en otro lado, para que reenviar realmente extienda el plazo.
     @Column(name = "expires_at", nullable = false)
     private LocalDateTime expiresAt;
 }

@@ -52,18 +52,14 @@ public class AuditLog {
     @JoinColumn(name = "actor_user_id", nullable = false)
     private User actor;
 
-    // Solo aplica a acciones sobre otro usuario (ej. invitar) — null en join/leave, donde el actor
-    // ya es el sujeto de la acción.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "target_user_id")
     private User targetUser;
 
-    // Solo en MEMBER_ROLE_CHANGED; null en el resto y en entradas anteriores a la columna.
     @Enumerated(EnumType.STRING)
     @Column(name = "new_role")
     private WorkspaceRole newRole;
 
-    // Only on WORKSPACE_RENAMED.
     @Column(name = "previous_name")
     private String previousName;
 

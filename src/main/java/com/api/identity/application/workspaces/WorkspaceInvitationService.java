@@ -34,12 +34,8 @@ import java.util.List;
 @Slf4j
 public class WorkspaceInvitationService {
 
-    // Un usuario legítimo manda invitaciones en tandas ocasionales, no en loop — 10 tandas por
-    // hora deja margen de sobra para uso normal y corta un script que intente floodear emails.
     private static final int MAX_INVITATION_BATCHES_PER_HOUR = 10;
     private static final Duration RATE_LIMIT_WINDOW = Duration.ofHours(1);
-    // Plazo para aceptar/rechazar antes de que la invitación quede vencida — ni tan corto que una
-    // ausencia de unos días la haga vencer sola, ni tan largo que quede colgada indefinidamente.
     private static final long INVITATION_EXPIRY_DAYS = 7;
 
     private final WorkspaceInvitationRepository workspaceInvitationRepository;
@@ -59,14 +55,6 @@ public class WorkspaceInvitationService {
                 workspaceInvitationRepository.findByInvitedUserIdAndStatus(user.getId(), InvitationStatus.PENDING));
     }
 
-    // Sin @Transactional acá, getAuthenticatedUser() (su propio @Transactional(readOnly=true))
-    // abre y cierra una transacción propia, y el User que devuelve queda detached antes de que
-    // verifyCanInvite (otra transacción separada, más abajo) intente leer su colección lazy
-    // userRoles — eso tiraba LazyInitializationException. Con @Transactional acá, todas las
-    // llamadas anidadas (incluida getAuthenticatedUser) se unen a esta misma transacción/sesión
-    // en vez de abrir la suya — mismo patrón que WorkspaceService.removeMember/transferOwnership,
-    // que ya eran @Transactional y por eso nunca pegaron este bug pese a tener el mismo chequeo
-    // de userRoles.contains(ROLE_ADMIN).
     @Transactional
     public void sendInvitation(Long workspaceId, @Valid WorkspaceSendInvitationDTO body) {
         var user = userService.getAuthenticatedUser();
@@ -147,11 +135,6 @@ public class WorkspaceInvitationService {
         log.debug("Invitación {} cancelada por {}", invitationId, user.getId());
     }
 
-    /** No hay ningún canal de email en el suite (ver roadmap) — "reenviar" no reenvía nada por
-     * fuera, extiende expiresAt otros INVITATION_EXPIRY_DAYS días y vuelve a publicar el mismo
-     * InvitationCreatedEvent, así el invitado recibe otra notificación en vivo si su app la
-     * escucha. Mismo rate limit que enviar una invitación nueva — sin esto, reenviar en loop
-     * sería una forma de evadirlo. */
     @Transactional
     public void resendInvitation(Long invitationId) {
         var user = userService.getAuthenticatedUser();

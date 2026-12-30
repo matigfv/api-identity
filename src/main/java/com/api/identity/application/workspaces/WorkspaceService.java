@@ -102,13 +102,11 @@ public class WorkspaceService {
             throw new PermissionDeniedException("Solo el OWNER del workspace o un administrador pueden renombrarlo");
         }
 
-        // Loaded after the lock, so the previous name in the audit log is the one being replaced.
         owner.ifPresent(m -> workspaceRepository.lockOwner(m.getUser().getId()));
         var workspace = workspaceRepository.findById(workspaceId)
                 .filter(Workspace::isActive)
                 .orElseThrow(() -> new EntityNotFoundException("El workspace no existe"));
         var name = newName.strip();
-        // "default" is the hidden per-app workspace: neither renamed nor taken as a name.
         if (name.isEmpty() || "default".equalsIgnoreCase(name) || "default".equalsIgnoreCase(workspace.getName())) {
             throw new BusinessException("Ese nombre no está permitido");
         }
@@ -149,10 +147,6 @@ public class WorkspaceService {
         return auditLogService.getByWorkspace(workspaceId);
     }
 
-    /** Listado admin-wide: TODOS los workspaces activos de la instancia, cada uno con sus
-     * miembros y el rol de cada uno — la contracara de
-     * {@link UserService#listAllUsersWithWorkspaces()}. Protegido a nivel de
-     * SecurityConfiguration ({@code /v1/admin/**} → ROLE_ADMIN), no acá — ver AdminController. */
     @Transactional(readOnly = true)
     public List<AdminWorkspaceSummaryDTO> listAllWorkspacesWithMembers() {
         var membersByWorkspaceId = workspaceMemberRepository.findAllActiveWithWorkspaceAndUser().stream()
@@ -169,10 +163,6 @@ public class WorkspaceService {
     @Transactional(readOnly = true)
     public WorkspaceDTO getWorkspaceDTOById(Long workspaceId) {
         var user = userService.getAuthenticatedUser();
-        // Sin este chequeo, cualquier usuario autenticado podía pasar cualquier workspaceId y
-        // recibir el owner + la lista completa de emails de los miembros de un workspace ajeno —
-        // a diferencia de cada endpoint hermano en WorkspaceController, este no verificaba
-        // membership antes de devolver datos.
         workspaceMembershipService.verifyMembership(workspaceId, user.getId());
 
         return workspaceMapper.toDTO(
@@ -184,6 +174,5 @@ public class WorkspaceService {
         return workspaceRepository.findById(workspaceId)
                 .orElseThrow(() -> new EntityNotFoundException("Workspace no encontrado"));
     }
-
 
 }

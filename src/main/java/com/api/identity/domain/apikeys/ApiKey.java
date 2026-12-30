@@ -31,7 +31,6 @@ public class ApiKey {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** Application the key gives access to. */
     @ManyToOne(optional = false)
     @JoinColumn(name = "api_id", nullable = false)
     private Api api;

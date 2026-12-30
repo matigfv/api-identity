@@ -17,7 +17,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Keyed by email, not by user: inviting never reveals whether that account exists. */
 @Entity
 @Table(name = "household_invitations")
 @Getter

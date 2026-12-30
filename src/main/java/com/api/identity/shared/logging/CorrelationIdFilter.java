@@ -14,19 +14,6 @@ import java.io.IOException;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
-/**
- * Stamps every request with a correlation id — reused from an incoming {@value #HEADER_NAME}
- * header when the caller (a gateway app) already has one, generated fresh otherwise. Put in MDC so
- * every log line for the request carries it (see {@code logging.pattern.level} in
- * application.yaml), echoed back as a response header, and read via {@link CorrelationIdHolder} by
- * the RabbitMQ event publishers so payloads carry it too — closes the "no way to trace a request
- * across services" gap.
- *
- * <p>An incoming value is only trusted if it looks like an id (bounded length, safe charset) —
- * otherwise a fresh one is generated instead. This isn't primarily about api-identity itself (not
- * internet-exposed today), but about not blindly stamping an attacker-controlled string into every
- * log line and MDC value if that ever changes.
- */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class CorrelationIdFilter extends OncePerRequestFilter {

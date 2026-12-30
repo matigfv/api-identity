@@ -13,9 +13,6 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class OpenApiConfig {
 
-    // Antes hardcodeaba .version("1.3.0") acá, desincronizado de build.gradle apenas se bumpeaba
-    // la versión ahí — BuildProperties lo lee de build-info.properties, generado en build time
-    // por springBoot { buildInfo() } (ya configurado), así que no puede volver a desincronizarse.
     @Bean
     public OpenAPI customOpenAPI(BuildProperties buildProperties) {
         final String securitySchemeName = "bearerAuth";

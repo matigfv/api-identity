@@ -9,11 +9,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-/**
- * Punto único para leer identidad/roles del contexto de seguridad. Antes de esto, la misma
- * cadena SecurityContextHolder...filter(isAuthenticated)...orElseThrow estaba copiada 7 veces
- * entre UserService, OnboardingService y UserAddService, cada una con su propio mensaje/orden.
- */
 public final class SecurityUtils {
 
     private SecurityUtils() {

@@ -32,8 +32,6 @@ public class UserAddService {
 
     private static final EnumSet<UserRole> VALID_ROLES = EnumSet.allOf(UserRole.class);
 
-    // Generoso a propósito: un usuario real onboardea una vez por API, pero puede reintentar
-    // tras un error de red o abrir la app en otro dispositivo — esto solo corta un loop/abuso.
     private static final int MAX_USER_CREATIONS_PER_HOUR = 20;
     private static final Duration RATE_LIMIT_WINDOW = Duration.ofHours(1);
 
@@ -45,9 +43,6 @@ public class UserAddService {
 
     @Transactional
     public UserMe createLogInUser(UserToAdd request, String api) {
-        // El email del JWT es la única fuente confiable de identidad acá — sin este chequeo,
-        // cualquier llamador autenticado podía mandar el email de otra persona en el body y
-        // colgar su onboarding (y su rate limit) de una cuenta ajena.
         String authenticatedEmail = SecurityUtils.currentEmail();
         if (authenticatedEmail == null || !authenticatedEmail.equalsIgnoreCase(request.email())) {
             throw new PermissionDeniedException("El email no coincide con el de la cuenta autenticada");

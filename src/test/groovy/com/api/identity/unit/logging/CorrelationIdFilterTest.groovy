@@ -78,9 +78,6 @@ class CorrelationIdFilterTest extends Specification {
         given:
         def request = new MockHttpServletRequest()
         def malicious = "trace-1\r\nfake-log-line: injected"
-        // MockHttpServletRequest stores whatever we give it; a real servlet container would reject
-        // a raw CRLF in a header value before this filter ever ran, but validating defensively here
-        // means we don't rely on that.
         request.addHeader(HEADER, malicious)
         def response = new MockHttpServletResponse()
 

@@ -27,9 +27,6 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.core.context.SecurityContextHolder
 import spock.lang.Specification
 
-/** Covers lookupUserByEmail/getUsersByIds — used by other services (e.g. api-keep) to resolve an
- * email/ids to user data, and rate-limited/size-capped against account enumeration since neither
- * requires the caller to share a workspace with the target. */
 class UserServiceTest extends Specification {
 
     UserRepository userRepository = Mock(UserRepository)
@@ -281,8 +278,6 @@ class UserServiceTest extends Specification {
         def aliceOnboarding = OnboardingDone.builder().id(200L).user(alice).api(api).isFirstLogin(false).hasSeenTour(true).build()
         onboardingDoneRepository.findAllWithUserAndApi() >> [aliceOnboarding]
 
-        // Contenido arbitrario — records, no mocks, así el == de más abajo compara por valor sin
-        // depender de que Spock sepa mockear clases final.
         def aliceWorkspaces = [new AdminUserSummaryDTO.WorkspaceMembershipSummary(10L, "Casa", WorkspaceRole.OWNER, null)]
         def bobWorkspaces = [new AdminUserSummaryDTO.WorkspaceMembershipSummary(10L, "Casa", WorkspaceRole.READ_ONLY, null)]
         def aliceOnboardingSummaries = [new AdminUserSummaryDTO.OnboardingSummary("api-movements", false, true)]

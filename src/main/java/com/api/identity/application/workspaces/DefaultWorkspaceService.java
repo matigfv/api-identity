@@ -14,7 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-/** Workspace por defecto del usuario autenticado, por app llamadora (api). */
 @Service
 @Slf4j
 @RequiredArgsConstructor
@@ -26,7 +25,6 @@ public class DefaultWorkspaceService {
     private final ApiService apiService;
     private final UserService userService;
 
-    /** Defaults del usuario autenticado en cualquier app; con api no vacío, solo el de esa app. */
     @Transactional(readOnly = true)
     public List<DefaultWorkspaceDTO> getDefaults(String api) {
         var userId = userService.getAuthenticatedUser().getId();
@@ -35,8 +33,6 @@ public class DefaultWorkspaceService {
                 : defaultWorkspaceRepository.findDefaultsByUserIdAndApiName(userId, api);
     }
 
-    /** Upsert: una sola fila por (usuario, app). Falla con EntityNotFoundException si el usuario no
-     * es miembro del workspace — no se puede dejar por defecto un workspace ajeno. */
     @Transactional
     public void setDefault(String api, Long workspaceId) {
         var user = userService.getAuthenticatedUser();

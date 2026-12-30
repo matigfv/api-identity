@@ -52,14 +52,11 @@ public class WorkspaceAddService {
                 .toList();
     }
 
-
-
     private String sanitizeName(String description) {
         if (description == null || description.isBlank()) {
             throw new BusinessException("La descripción del workspace no puede estar vacía");
         }
         var name = description.strip();
-        // api-movements and api-keep onboarding create exactly "DEFAULT"; any other spelling is reserved.
         if ("default".equalsIgnoreCase(name) && !"DEFAULT".equals(name)) {
             throw new BusinessException("Ese nombre no está permitido");
         }
@@ -94,6 +91,5 @@ public class WorkspaceAddService {
 
         return workspace;
     }
-
 
 }

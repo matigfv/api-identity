@@ -26,11 +26,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Household hierarchy rules (single place). Level 0 is the most powerful; a higher number means less power.
- * A caller manages a target only if caller.level <= MANAGE_MAX_LEVEL and caller.level < target.level,
- * and any level it assigns must be > caller.level.
- */
 @Service
 @RequiredArgsConstructor
 public class HouseholdService {
@@ -62,7 +57,6 @@ public class HouseholdService {
         return toDto(me);
     }
 
-    /** Invites by email: nobody joins without accepting, and the answer never depends on the account existing. */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public HouseholdDTO addMember(String callerEmail, String email, int level) {
         lock(callerEmail);
@@ -75,7 +69,6 @@ public class HouseholdService {
         }
         String invitee = email.strip().toLowerCase(Locale.ROOT);
         Household household = caller.getHousehold();
-        // Only reveals the caller's own member list, which they can already read.
         if (memberRepository.findByUserEmail(invitee)
                 .filter(m -> m.getHousehold().getId().equals(household.getId()))
                 .isPresent()) {
@@ -108,7 +101,6 @@ public class HouseholdService {
         if (memberRepository.existsByUserId(user.getId())) {
             throw new EntityAlreadyExistsException("El usuario ya pertenece a un hogar");
         }
-        // The inviter may have left or been demoted since.
         boolean stillAllowed = memberRepository.findByUserId(invitation.getInvitedBy().getId())
                 .filter(m -> m.getHousehold().getId().equals(household.getId()))
                 .filter(m -> canManageMembers(m) && m.getLevel() < invitation.getLevel())
@@ -122,7 +114,6 @@ public class HouseholdService {
         return toDto(me);
     }
 
-    /** The invitee rejects it, or a manager of that household cancels it. */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void removeInvitation(String callerEmail, Long invitationId) {
         HouseholdInvitation invitation = invitationRepository.findById(invitationId)
@@ -156,7 +147,6 @@ public class HouseholdService {
         return toDto(caller);
     }
 
-    /** Any member may leave, so being added by someone else is never permanent. */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void leave(String callerEmail) {
         lock(callerEmail);
@@ -174,15 +164,10 @@ public class HouseholdService {
         }
     }
 
-    /**
-     * Must run before any other read: two managers leaving at once would each still see the other one.
-     * READ_COMMITTED makes the reads after the lock see what the previous holder committed.
-     */
     private void lock(String callerEmail) {
         householdRepository.lockByMemberEmail(callerEmail);
     }
 
-    /** Accept, reject and cancel race for the same row: whoever gets the lock second finds it gone. */
     private void lockWhilePending(Household household, Long invitationId) {
         householdRepository.lockById(household.getId());
         if (!invitationRepository.existsById(invitationId)) {

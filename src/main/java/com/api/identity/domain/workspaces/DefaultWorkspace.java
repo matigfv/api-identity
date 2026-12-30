@@ -22,7 +22,6 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
-/** Workspace por defecto de un usuario para una app puntual (api) — una fila por (user, api). */
 @Entity
 @Table(
         name = "default_workspaces",

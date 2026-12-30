@@ -138,8 +138,6 @@ class UserAddServiceTest extends Specification {
 
     def "createLogInUser - throws RateLimitExceededException and touches nothing when the limiter rejects"() {
         given:
-        // Sin stub para tryAcquire: un Mock sin interacción declarada devuelve `false` para un
-        // método que retorna boolean — el escenario "límite excedido" que queremos simular.
 
         when:
         service.createLogInUser(request, "api-keep")

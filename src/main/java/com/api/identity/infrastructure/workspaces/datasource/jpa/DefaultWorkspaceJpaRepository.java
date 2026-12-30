@@ -14,7 +14,6 @@ import java.util.Optional;
 public interface DefaultWorkspaceJpaRepository extends JpaRepository<DefaultWorkspace, Long> {
     Optional<DefaultWorkspace> findByUserIdAndApiName(Long userId, String api);
 
-    // Proyecta solo el id: evita cargar (y tocar el proxy lazy de) el workspace para leer su id.
     @Query("""
             select d.workspace.id from DefaultWorkspace d
             where d.user.id = :userId and d.api.name = :api
@@ -33,8 +32,6 @@ public interface DefaultWorkspaceJpaRepository extends JpaRepository<DefaultWork
             """)
     List<DefaultWorkspaceDTO> findDefaultsByUserIdAndApiName(Long userId, String api);
 
-    // Las membresías se borran duro (leave/remove), así que el FK cascade no cubre este caso:
-    // borra el default de ese usuario para ese workspace en todas las apps.
     @Modifying
     @Query("delete from DefaultWorkspace d where d.user.id = :userId and d.workspace.id = :workspaceId")
     int deleteByUserIdAndWorkspaceId(Long userId, Long workspaceId);

@@ -20,29 +20,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Set;
 
-/**
- * Seeds a fixed set of demo data when the {@code demo} Spring profile is active.
- *
- * <p>This is a suite-wide convention: api-movements and api-keep each have their own
- * {@code demo} profile that seeds domain data (movements, goals, files) against workspace
- * id {@value #DEMO_WORKSPACE_ID} in this service, assuming that workspace already exists.
- * Do not change the fixed id without updating those repos too.
- *
- * <p>Guarded by {@link Profile @Profile("demo")}: this bean is never registered outside the
- * {@code demo} profile, so it cannot run in {@code dev}, {@code prod}, or the default profile.
- *
- * <p>Idempotent: re-running the app in {@code demo} profile (e.g. a restart) does not
- * duplicate the demo user, workspace, or membership.
- */
 @Component
 @Profile("demo")
 @Slf4j
 @RequiredArgsConstructor
 public class DemoDataSeeder implements ApplicationRunner {
 
-    /**
-     * Fixed id for the shared demo workspace, relied upon by the sibling apps' demo seeders.
-     */
     static final long DEMO_WORKSPACE_ID = 1L;
 
     private static final String DEMO_EMAIL = "demo@example.com";
@@ -87,14 +70,6 @@ public class DemoDataSeeder implements ApplicationRunner {
                 .orElseGet(this::insertDemoWorkspaceWithFixedId);
     }
 
-    /**
-     * {@link Workspace#getId()} uses {@code GenerationType.IDENTITY}, so Hibernate refuses to
-     * persist a new entity with a pre-assigned id under that strategy (it always defers id
-     * generation to the database). To honor the suite-wide fixed id=1 convention we insert the
-     * row with a plain JDBC statement instead: MySQL allows an explicit value for an
-     * AUTO_INCREMENT column and advances the table's auto-increment counter past it, so any
-     * later, normally-generated workspace still gets an id greater than 1.
-     */
     private Workspace insertDemoWorkspaceWithFixedId() {
         jdbcTemplate.update(
                 "INSERT INTO workspaces (id, name, created_at, is_active) VALUES (?, ?, NOW(), TRUE)",

@@ -13,13 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-/**
- * Auditoría mínima de membresía de workspace: quién invitó, aceptó/rechazó, entró o salió.
- * Sin lógica de permisos acá a propósito — quien llama a {@link #record} ya validó la acción que
- * está registrando, y {@link #getByWorkspace} no chequea permisos para evitar una dependencia
- * circular con {@link com.api.identity.application.workspaces.WorkspaceMembershipService} (el chequeo
- * de "quién puede ver la auditoría" vive en el caller, ver {@code WorkspaceService}).
- */
 @Service
 @RequiredArgsConstructor
 public class AuditLogService {

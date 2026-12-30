@@ -13,9 +13,6 @@ import java.util.Optional;
 public interface OnboardingDoneJpaRepository extends JpaRepository<OnboardingDone, Long> {
     Optional<OnboardingDone> findByUserEmailAndApiName(String email, String api);
 
-    // join fetch de user + api: usado por el listado admin-wide de usuarios, mismo motivo que
-    // WorkspaceMemberRepository.findAllActiveWithWorkspaceAndUser (evitar N+1 al recorrer todos
-    // los usuarios de la instancia).
     @Query("""
             select o from OnboardingDone o
             join fetch o.user u

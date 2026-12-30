@@ -44,7 +44,6 @@ public class HouseholdMember {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    // 0 = most powerful; a higher number means less power.
     @Column(nullable = false)
     private int level;
 

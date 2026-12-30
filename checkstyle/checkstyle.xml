@@ -2,7 +2,6 @@
 <!DOCTYPE module PUBLIC
         "-//Puppy Crawl//DTD Check Configuration 1.2//EN"
         "http://www.puppycrawl.com/dtds/configuration_1_2.dtd">
-<!-- original xml at: https://github.com/checkstyle/checkstyle/blob/master/src/main/resources/google_checks.xml -->
 <module name="Checker">
     <module name="Translation"/>
     <module name="FileLength"/>

@@ -52,10 +52,6 @@ public class WorkspaceMembershipService {
                 "Los miembros de solo lectura no pueden ver la auditoría del workspace");
     }
 
-    /** ROLE_ADMIN puede invitar/ver auditoría en cualquier workspace, sea o no miembro — mismo
-     * bypass que ya tienen removeMembership/transferOwnership. Sin esto, un administrador
-     * gestionando workspaces ajenos desde fe-identity (donde lo normal es NO ser miembro del
-     * workspace que está administrando) se encontraba con un 404 acá. */
     private void requireAtLeastCollaborator(Long workspaceId, User actor, String deniedMessage) {
         if (actor.getUserRoles().contains(UserRole.ROLE_ADMIN)) {
             return;
@@ -70,9 +66,6 @@ public class WorkspaceMembershipService {
         }
     }
 
-    /** El rol viene de la invitación que el usuario aceptó (ver WorkspaceInvitationService) — quien
-     * invita elige si el nuevo miembro entra como COLLABORATOR o READ_ONLY. OWNER nunca llega
-     * acá: no se puede invitar directamente como OWNER, solo transferOwnership lo asigna. */
     public void addMembership(Long workspaceId, User user, WorkspaceRole role) {
         if (workspaceMemberRepository.existsByWorkspaceIdAndUserId(workspaceId, user.getId())) {
             throw new EntityAlreadyExistsException("El usuario ya pertenece al workspace indicado");
@@ -150,9 +143,6 @@ public class WorkspaceMembershipService {
 
         var workspace = newOwnerMembership.getWorkspace();
 
-        // Degrada al OWNER actual del workspace, no a la membresía del actor — si quien transfiere
-        // es un ROLE_ADMIN que no es el OWNER (o ni siquiera es miembro), degradar solo la membresía
-        // del actor dejaba al OWNER anterior intacto y el workspace terminaba con dos OWNERs.
         workspaceMemberRepository.findByWorkspaceIdAndRole(workspaceId, WorkspaceRole.OWNER)
                 .filter(currentOwner -> !currentOwner.getId().equals(newOwnerMembership.getId()))
                 .ifPresent(currentOwner -> {
@@ -168,10 +158,6 @@ public class WorkspaceMembershipService {
                 actor.getEmail(), workspaceId, newOwnerMembership.getUser().getEmail());
     }
 
-    /** Cambia el rol (COLLABORATOR/READ_ONLY) de un miembro que ya está en el workspace. OWNER
-     * queda deliberadamente fuera de acá en los dos sentidos — ni se puede ASIGNAR (eso lo hace
-     * transferOwnership, que además degrada al OWNER anterior) ni se puede CAMBIAR el rol de quien
-     * ya es OWNER (mismo motivo: dejaría el workspace sin dueño si no se degrada a alguien más). */
     public void changeRole(Long workspaceId, User actor, Long targetUserId, WorkspaceRole newRole) {
         if (actor.getId().equals(targetUserId)) {
             throw new PermissionDeniedException("No podés cambiar tu propio rol");

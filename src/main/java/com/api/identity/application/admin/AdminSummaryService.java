@@ -11,15 +11,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 
-/**
- * Números agregados para la portada del panel admin — protegido a nivel de
- * SecurityConfiguration ({@code /v1/admin/**} → ROLE_ADMIN), no acá, ver AdminController.
- */
 @Service
 @RequiredArgsConstructor
 public class AdminSummaryService {
 
-    // El frontend oculta estos workspaces (utils/workspaceVisibility.ts); no se cuentan.
     private static final String HIDDEN_WORKSPACE_NAME = "default";
 
     private final UserRepository userRepository;

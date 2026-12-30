@@ -230,8 +230,6 @@ class WorkspaceServiceTest extends Specification {
         def bobInCasa = WorkspaceMember.builder().id(101L).workspace(casa).user(User.builder().id(2L).build()).role(WorkspaceRole.READ_ONLY).build()
         workspaceMemberRepository.findAllActiveWithWorkspaceAndUser() >> [aliceInCasa, bobInCasa]
 
-        // Contenido arbitrario — records, no mocks, así el == de más abajo compara por valor sin
-        // depender de que Spock sepa mockear clases final.
         def casaMembers = [new AdminWorkspaceSummaryDTO.MemberSummary(1L, "owner@example.com", null, null, WorkspaceRole.OWNER, null)]
         def casaDTO = new AdminWorkspaceSummaryDTO(10L, "Casa", null, casaMembers)
         def trabajoDTO = new AdminWorkspaceSummaryDTO(11L, "Trabajo", null, [])

@@ -32,9 +32,6 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class UserService {
 
-    // Ambos endpoints resuelven identidad de cualquier usuario/id sin requerir que el caller
-    // comparta workspace con el objetivo — sin este límite, una cuenta autenticada podía probar
-    // emails/ids arbitrarios sin fricción y enumerar quién tiene cuenta en toda la suite.
     private static final int MAX_LOOKUPS_PER_HOUR = 30;
     private static final Duration LOOKUP_RATE_LIMIT_WINDOW = Duration.ofHours(1);
     private static final int MAX_IDS_PER_REQUEST = 100;
@@ -59,15 +56,6 @@ public class UserService {
         return getMe(api, null);
     }
 
-    /**
-     * @param workspaceId when given, resolves and includes the caller's role in that specific
-     *                    workspace ({@link UserMe#workspaceRole()}) — null if the caller isn't a
-     *                    member of it. Optional because {@code /v1/users/me} is meaningful with no
-     *                    workspace context too (e.g. right after login, before any workspace is
-     *                    "active"); api-identity has no notion of "the" active workspace itself
-     *                    (that's app-specific state each caller owns), so the caller decides which
-     *                    workspace's role it wants, if any.
-     */
     public UserMe getMe(String api, Long workspaceId) {
         String email = SecurityUtils.currentEmail();
         List<String> roles = SecurityUtils.currentRoles();
@@ -134,11 +122,6 @@ public class UserService {
         return userRepository.findByEmail(emails);
     }
 
-    /** Listado admin-wide: TODOS los usuarios de la instancia (no solo los de un workspace o los
-     * pedidos por id como {@link #getUsersByIds}), cada uno con los workspaces activos a los que
-     * pertenece y su estado de onboarding/tour por api (independiente de los workspaces — ver
-     * {@link AdminUserSummaryDTO.OnboardingSummary}). Protegido a nivel de SecurityConfiguration
-     * ({@code /v1/admin/**} → ROLE_ADMIN), no acá — ver AdminController. */
     @Transactional(readOnly = true)
     public List<AdminUserSummaryDTO> listAllUsersWithWorkspaces() {
         var membershipsByUserId = workspaceMemberRepository.findAllActiveWithWorkspaceAndUser().stream()
@@ -156,10 +139,6 @@ public class UserService {
                 .toList();
     }
 
-    /** Used by other services (e.g. api-keep, before creating a user-to-user file share) to
-     * resolve an email to a user id — unlike {@link #getUserByEmail}, which silently drops
-     * unmatched emails for the invitation flow, this fails loudly so the caller can surface an
-     * honest "no account with that email" error instead of a share that silently goes nowhere. */
     public UserLookupDTO lookupUserByEmail(String email) {
         this.enforceLookupRateLimit();
         User user = userRepository.findByEmail(email)
