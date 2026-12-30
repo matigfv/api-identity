@@ -39,7 +39,7 @@ No está expuesto a internet: lo consumen los otros backends y el frontend de ad
 
 - **Java 25** (JDK; GraalVM para el build nativo) y Gradle (se usa el wrapper `./gradlew`).
 - **Docker**, para MySQL, RabbitMQ y Redis.
-- Un Keycloak accesible (el issuer de los JWT está en `application.yaml`).
+- Un Keycloak accesible (el issuer de los JWT está en `application.yaml`). Keycloak es el valor por defecto: cualquier proveedor OIDC que firme con RS256 sirve configurando `OIDC_ISSUER_URL`, `OIDC_JWKS_URL` y `OIDC_ROLES_CLAIM` (por defecto `realm_access.roles`). Los roles deben llamarse `ROLE_ADMIN`, `ROLE_FAMILY` o `ROLE_GUEST` y el token necesita los claims `email` y `app`. El claim `iss` solo se valida si definís `OIDC_ISSUER_URL`; en ese caso tiene que ser idéntico, incluidos esquema, host y barra final, o responde 401. Conviene definirlo.
 
 ### Pasos
 

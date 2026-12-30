@@ -8,6 +8,7 @@ jwt:
   auth:
     converter:
       principle-attribute: email
+      roles-claim: ${OIDC_ROLES_CLAIM:realm_access.roles}
       resource-id: admin-m2
 
 spring:
@@ -38,7 +39,9 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${KC_URL_REALM}
+          issuer-uri: ${OIDC_ISSUER_URL:${KC_URL_REALM}}
+          jwk-set-uri: ${OIDC_JWKS_URL:${spring.security.oauth2.resourceserver.jwt.issuer-uri}/protocol/openid-connect/certs}
+          expected-issuer: ${OIDC_ISSUER_URL:}
   liquibase:
     enabled: true
     change-log: classpath:db/changelog/changelog.yaml

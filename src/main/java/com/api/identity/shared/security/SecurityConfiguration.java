@@ -15,6 +15,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
@@ -84,9 +85,14 @@ public class SecurityConfiguration {
 
     @Bean
     public JwtDecoder jwtDecoder() {
-        return NimbusJwtDecoder
-                .withJwkSetUri(jwtProperties.issuerUri() + "/protocol/openid-connect/certs")
+        var decoder = NimbusJwtDecoder
+                .withJwkSetUri(jwtProperties.jwkSetUri())
                 .jwsAlgorithm(SignatureAlgorithm.RS256)
                 .build();
+        var expectedIssuer = jwtProperties.expectedIssuer();
+        if (expectedIssuer != null && !expectedIssuer.isBlank()) {
+            decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(expectedIssuer));
+        }
+        return decoder;
     }
 }

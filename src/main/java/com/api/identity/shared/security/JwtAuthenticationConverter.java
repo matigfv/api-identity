@@ -1,9 +1,9 @@
 package com.api.identity.shared.security;
 
+import com.api.identity.shared.config.properties.JwtConverterProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.core.GrantedAuthority;
@@ -28,11 +28,8 @@ public class JwtAuthenticationConverter implements Converter<@NonNull Jwt, @NonN
     private final JwtGrantedAuthoritiesConverter jwtGrantedAuthoritiesConverter =
             new JwtGrantedAuthoritiesConverter();
 
-    @Value("${jwt.auth.converter.principle-attribute}")
-    private String principleAttribute;
+    private final JwtConverterProperties properties;
 
-    private static final String REALM_ACCESS_CLAIM = "realm_access";
-    private static final String ROLES_CLAIM = "roles";
     private static final String ROLE_PREFIX = "ROLE_";
 
     @Override
@@ -44,13 +41,14 @@ public class JwtAuthenticationConverter implements Converter<@NonNull Jwt, @NonN
 
         String principalName = getPrincipleClaimName(jwt);
         if (principalName == null) {
-            log.warn("El claim principal ('{}') no se encontró en el token JWT. Intentando usar 'sub' como fallback.", principleAttribute);
+            log.warn("El claim principal ('{}') no se encontró en el token JWT. Intentando usar 'sub' como fallback.",
+                    properties.principleAttribute());
             principalName = jwt.getClaimAsString(JwtClaimNames.SUB);
             if (principalName == null) {
                 log.error("""
                         Ni el claim principal configurado ('{}') ni 'sub' se encontraron en el token JWT.
                         Esto puede causar problemas de autenticación.
-                        Usando el ID del JWT como último recurso.""", principleAttribute);
+                        Usando el ID del JWT como último recurso.""", properties.principleAttribute());
                 principalName = jwt.getId();
             }
         }
@@ -64,35 +62,36 @@ public class JwtAuthenticationConverter implements Converter<@NonNull Jwt, @NonN
 
 
     private Collection<? extends GrantedAuthority> extractResourceRoles(Jwt jwt) {
-        Map<String, Object> realmAccess = Optional.ofNullable(jwt.getClaimAsMap(REALM_ACCESS_CLAIM))
-                .orElseGet(() -> {
-                    log.debug("El claim '{}' no está presente o es nulo en el JWT. No se extraerán roles de reino.", REALM_ACCESS_CLAIM);
-                    return Collections.emptyMap();
-                });
-
-        @SuppressWarnings("unchecked")
-        Collection<String> realmRoles = Optional.ofNullable((Collection<String>) realmAccess.get(ROLES_CLAIM))
-                .orElseGet(() -> {
-                    log.debug("El claim '{}' para el reino no está presente o es nulo. No se extraerán roles de reino.", ROLES_CLAIM);
-                    return Collections.emptyList();
-                });
-
-        if (realmRoles.isEmpty()) {
-            log.info("No se encontraron roles de reino en el token JWT.");
+        if (!(claimAt(jwt, properties.rolesClaim()) instanceof Collection<?> roles)) {
+            log.debug("El claim '{}' no es una lista. No se extraerán roles.", properties.rolesClaim());
+            return Collections.emptyList();
         }
 
-        return realmRoles.stream()
+        return roles.stream()
+                .map(String::valueOf)
                 .filter(role -> role.startsWith(ROLE_PREFIX))
                 .map(SimpleGrantedAuthority::new)
                 .collect(Collectors.toSet());
     }
 
+    private Object claimAt(Jwt jwt, String path) {
+        if (path.contains("://")) {
+            return jwt.getClaim(path);
+        }
+        Object current = jwt.getClaims();
+        for (String key : path.split("\\.")) {
+            current = current instanceof Map<?, ?> map ? map.get(key) : null;
+        }
+        return current;
+    }
+
 
     private String getPrincipleClaimName(Jwt jwt) {
-        return Optional.ofNullable(principleAttribute)
+        return Optional.ofNullable(properties.principleAttribute())
                 .map(jwt::getClaimAsString)
                 .orElseGet(() -> {
-                    log.debug("El principle-attribute configurado '{}' no está presente o es nulo. Usando 'sub' como fallback.", principleAttribute);
+                    log.debug("El principle-attribute configurado '{}' no está presente o es nulo. Usando 'sub' como fallback.",
+                            properties.principleAttribute());
                     return jwt.getClaimAsString(JwtClaimNames.SUB);
                 });
     }

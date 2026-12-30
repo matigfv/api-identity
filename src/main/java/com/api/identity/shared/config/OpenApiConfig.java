@@ -38,7 +38,7 @@ public class OpenApiConfig {
                                 • Invitaciones a workspaces, con notificación por RabbitMQ
                                 • Resolución de la app llamante a partir del claim `app` del JWT
 
-                                **Autenticación:** JWT Bearer Token (OAuth2, Keycloak realm `m2`)
+                                **Autenticación:** JWT Bearer Token (OAuth2 / OIDC)
 
                                 No está expuesto a internet — solo lo consumen api-movements y api-keep.
                                 """)
