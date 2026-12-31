@@ -5,6 +5,8 @@ import com.api.identity.domain.oidc.OidcConfigRepository;
 import com.api.identity.dto.oidc.OidcSettings;
 import com.api.identity.shared.exception.BusinessException;
 import com.api.identity.shared.exception.PermissionDeniedException;
+import com.nimbusds.jose.jwk.JWKSet;
+import com.nimbusds.jose.jwk.KeyType;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -13,9 +15,11 @@ import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.text.ParseException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -26,6 +30,8 @@ public class OidcSettingsService {
 
     private static final String DEFAULT_ROLES_CLAIM = "realm_access.roles";
     private static final String DEFAULT_SCOPE = "openid profile email";
+    private static final int JWKS_TIMEOUT_MS = 5_000;
+    private static final int JWKS_MAX_BYTES = 100_000;
 
     private final OidcConfigRepository repository;
     private volatile OidcSettings cached;
@@ -101,6 +107,7 @@ public class OidcSettingsService {
 
     private void requireReachable(OidcSettings settings) {
         if (StringUtils.isNotBlank(settings.jwksUrl())) {
+            requireSigningKeys(settings.jwksUrl());
             return;
         }
         try {
@@ -108,5 +115,18 @@ public class OidcSettingsService {
         } catch (RuntimeException e) {
             throw new BusinessException("Cannot read the OIDC discovery document of " + settings.issuerUrl());
         }
+    }
+
+    private void requireSigningKeys(String jwksUrl) {
+        try {
+            var url = URI.create(jwksUrl).toURL();
+            var keys = JWKSet.load(url, JWKS_TIMEOUT_MS, JWKS_TIMEOUT_MS, JWKS_MAX_BYTES).getKeys();
+            if (keys.stream().anyMatch(key -> KeyType.RSA.equals(key.getKeyType()))) {
+                return;
+            }
+        } catch (IOException | ParseException | IllegalArgumentException e) {
+            log.debug("Cannot read the JWKS of {}", jwksUrl, e);
+        }
+        throw new BusinessException("Cannot read RSA signing keys from " + jwksUrl);
     }
 }
