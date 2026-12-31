@@ -121,7 +121,7 @@ El diagrama de arriba resume el flujo: cada request pasa por Spring Security (JW
 - **Stack:** Java 25 · Spring Boot 4.1 · Spring Data JPA · Liquibase · MapStruct · Redis (rate limit) · RabbitMQ · GraalVM native · Spock.
 - **Base de datos:** el schema lo maneja Liquibase (`ddl-auto: none`), con migraciones en `src/main/resources/db/changelog/`.
 - **Trazabilidad:** `CorrelationIdFilter` propaga `X-Correlation-Id` en cada request.
-- **Monitoreo:** `/actuator/health`, `/actuator/info` y `/actuator/metrics` son públicos; el resto de `/actuator/**` requiere admin.
+- **Monitoreo:** `/actuator/health` y `/actuator/info` son públicos; el resto de `/actuator/**` requiere admin.
 
 Puertos y adaptadores, igual que api-movements: la capa es la raíz y adentro van las features.
 
