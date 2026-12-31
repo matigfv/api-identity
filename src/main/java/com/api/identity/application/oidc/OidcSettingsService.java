@@ -6,6 +6,7 @@ import com.api.identity.dto.oidc.OidcSettings;
 import com.api.identity.shared.exception.BusinessException;
 import com.api.identity.shared.exception.PermissionDeniedException;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
@@ -45,7 +46,7 @@ public class OidcSettingsService {
 
     public synchronized void save(OidcSettings settings) {
         requireUrl(settings.issuerUrl());
-        if (!text(settings.jwksUrl()).isEmpty()) {
+        if (StringUtils.isNotBlank(settings.jwksUrl())) {
             requireUrl(settings.jwksUrl());
         }
         requireReachable(settings);
@@ -81,8 +82,9 @@ public class OidcSettingsService {
         if (stored == null) {
             return new OidcSettings("", "", DEFAULT_ROLES_CLAIM, DEFAULT_SCOPE, Map.of());
         }
-        return new OidcSettings(stored.getIssuerUrl(), text(stored.getJwksUrl()),
-                first(stored.getRolesClaim(), DEFAULT_ROLES_CLAIM), first(stored.getScope(), DEFAULT_SCOPE),
+        return new OidcSettings(stored.getIssuerUrl(), StringUtils.trimToEmpty(stored.getJwksUrl()),
+                StringUtils.defaultIfBlank(stored.getRolesClaim(), DEFAULT_ROLES_CLAIM),
+                StringUtils.defaultIfBlank(stored.getScope(), DEFAULT_SCOPE),
                 Map.copyOf(stored.getClients()));
     }
 
@@ -98,7 +100,7 @@ public class OidcSettingsService {
     }
 
     private void requireReachable(OidcSettings settings) {
-        if (!text(settings.jwksUrl()).isEmpty()) {
+        if (StringUtils.isNotBlank(settings.jwksUrl())) {
             return;
         }
         try {
@@ -106,13 +108,5 @@ public class OidcSettingsService {
         } catch (RuntimeException e) {
             throw new BusinessException("Cannot read the OIDC discovery document of " + settings.issuerUrl());
         }
-    }
-
-    private static String first(String value, String fallback) {
-        return text(value).isEmpty() ? fallback : value;
-    }
-
-    private static String text(String value) {
-        return value == null ? "" : value.trim();
     }
 }

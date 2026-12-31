@@ -12,6 +12,7 @@ import com.api.identity.domain.workspaces.WorkspaceRepository;
 import com.api.identity.application.users.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -53,7 +54,7 @@ public class WorkspaceAddService {
     }
 
     private String sanitizeName(String description) {
-        if (description == null || description.isBlank()) {
+        if (StringUtils.isBlank(description)) {
             throw new BusinessException("La descripción del workspace no puede estar vacía");
         }
         var name = description.strip();

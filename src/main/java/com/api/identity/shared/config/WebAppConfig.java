@@ -1,5 +1,7 @@
 package com.api.identity.shared.config;
 
+import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
@@ -24,8 +26,8 @@ public class WebAppConfig implements WebMvcConfigurer {
     @Autowired
     public WebAppConfig(Environment environment) {
         var configured = environment.getProperty("app.web.path", "");
-        var path = Path.of(configured.isBlank() ? "/app/web" : configured).toUri().toString();
-        this.location = path.endsWith("/") ? path : path + "/";
+        var path = Path.of(StringUtils.defaultIfBlank(configured, "/app/web")).toUri().toString();
+        this.location = Strings.CS.appendIfMissing(path, "/");
     }
 
     @Override
