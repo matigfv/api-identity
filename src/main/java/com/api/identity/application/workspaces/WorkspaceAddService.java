@@ -13,9 +13,11 @@ import com.api.identity.application.users.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -29,11 +31,43 @@ public class WorkspaceAddService {
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public List<WorkspaceAdded> createWorkspaces(List<AddWorkspaceRecord> workspacesToAdd) {
+        var owner = userService.getAuthenticatedUser();
+        var names = this.sanitizeNames(workspacesToAdd);
+
+        var existing = this.lockAndFindOwned(owner, names);
+        if (!existing.isEmpty()) {
+            var existingNames = existing.stream()
+                    .map(Workspace::getName)
+                    .collect(Collectors.joining(", "));
+            throw new BusinessException("Ya existe un workspace con ese nombre: " + existingNames);
+        }
+
+        return this.save(owner, names);
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public List<WorkspaceAdded> createMissingWorkspaces(List<AddWorkspaceRecord> workspacesToAdd) {
+        var owner = userService.getAuthenticatedUser();
+        var names = this.sanitizeNames(workspacesToAdd);
+        var existing = this.lockAndFindOwned(owner, names);
+
+        var reused = new ArrayList<WorkspaceAdded>();
+        var missing = new ArrayList<String>();
+        names.forEach(name -> existing.stream()
+                .filter(workspace -> Strings.CI.equals(workspace.getName(), name))
+                .findFirst()
+                .ifPresentOrElse(
+                        workspace -> reused.add(new WorkspaceAdded(workspace.getId(), name)),
+                        () -> missing.add(name)));
+
+        reused.addAll(this.save(owner, missing));
+        return reused;
+    }
+
+    private List<String> sanitizeNames(List<AddWorkspaceRecord> workspacesToAdd) {
         if (workspacesToAdd.isEmpty()) {
             throw new BusinessException("Debe indicar al menos un workspace a crear");
         }
-
-        var owner = userService.getAuthenticatedUser();
 
         var names = workspacesToAdd
                 .stream()
@@ -41,9 +75,18 @@ public class WorkspaceAddService {
                 .map(this::sanitizeName)
                 .toList();
 
-        workspaceRepository.lockOwner(owner.getId());
-        this.verifyNoDuplicates(owner, names);
+        if (names.stream().distinct().count() != names.size()) {
+            throw new BusinessException("Hay workspaces con nombre repetido en la solicitud");
+        }
+        return names;
+    }
 
+    private List<Workspace> lockAndFindOwned(User owner, List<String> names) {
+        workspaceRepository.lockOwner(owner.getId());
+        return workspaceRepository.findByOwnerIdAndNameIn(owner.getId(), names, WorkspaceRole.OWNER);
+    }
+
+    private List<WorkspaceAdded> save(User owner, List<String> names) {
         var workspacesTobeAdded = names.stream()
                 .map(name -> this.buildWorkspace(name, owner))
                 .toList();
@@ -62,21 +105,6 @@ public class WorkspaceAddService {
             throw new BusinessException("Ese nombre no está permitido");
         }
         return name;
-    }
-
-    private void verifyNoDuplicates(User owner, List<String> names) {
-        var distinctNames = names.stream().distinct().count();
-        if (distinctNames != names.size()) {
-            throw new BusinessException("Hay workspaces con nombre repetido en la solicitud");
-        }
-
-        var existing = workspaceRepository.findByOwnerIdAndNameIn(owner.getId(), names, WorkspaceRole.OWNER);
-        if (!existing.isEmpty()) {
-            var existingNames = existing.stream()
-                    .map(Workspace::getName)
-                    .collect(Collectors.joining(", "));
-            throw new BusinessException("Ya existe un workspace con ese nombre: " + existingNames);
-        }
     }
 
     private Workspace buildWorkspace(String name, User owner) {

@@ -31,7 +31,7 @@ public class OnboardingService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public OnboardingStartResponse start(OnboardingStartRequest request, String api) {
         var user = userAddService.createLogInUser(request.user(), api);
-        var workspaces = workspaceAddService.createWorkspaces(request.workspaces());
+        var workspaces = workspaceAddService.createMissingWorkspaces(request.workspaces());
         return new OnboardingStartResponse(user, workspaces);
     }
 

@@ -38,7 +38,7 @@ class OnboardingServiceTest extends Specification {
         def createdWorkspaces = [new WorkspaceAdded(10L, "DEFAULT")]
 
         userAddService.createLogInUser(userToAdd, "api-movements") >> createdUser
-        workspaceAddService.createWorkspaces(workspaces) >> createdWorkspaces
+        workspaceAddService.createMissingWorkspaces(workspaces) >> createdWorkspaces
 
         when:
         def result = service.start(request, "api-movements")
@@ -55,7 +55,7 @@ class OnboardingServiceTest extends Specification {
         def createdUser = new UserMe(1L, "new@example.com", "New", "User", "PERSONAL", null)
 
         userAddService.createLogInUser(userToAdd, "api-keep") >> createdUser
-        workspaceAddService.createWorkspaces(_ as List) >> { throw new RuntimeException("boom") }
+        workspaceAddService.createMissingWorkspaces(_ as List) >> { throw new RuntimeException("boom") }
 
         when:
         service.start(request, "api-keep")

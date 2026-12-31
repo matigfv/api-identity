@@ -1,6 +1,9 @@
 package com.api.identity.unit.services.workspace
 
 import com.api.identity.domain.users.User
+import com.api.identity.domain.workspaces.Workspace
+import com.api.identity.domain.workspaces.WorkspaceRole
+import com.api.identity.dto.workspaces.WorkspaceAdded
 import com.api.identity.shared.exception.BusinessException
 import com.api.identity.dto.workspaces.AddWorkspaceRecord
 import com.api.identity.domain.workspaces.WorkspaceRepository
@@ -40,5 +43,17 @@ class WorkspaceAddServiceTest extends Specification {
 
         then:
         1 * workspaceRepository.saveAll({ it*.name == ["DEFAULT"] }) >> []
+    }
+
+    def "createMissingWorkspaces - reuses the owned ones and creates only the rest"() {
+        when:
+        def result = service.createMissingWorkspaces([new AddWorkspaceRecord("familia"), new AddWorkspaceRecord("Trabajo")])
+
+        then:
+        1 * workspaceRepository.findByOwnerIdAndNameIn(1L, ["familia", "Trabajo"], WorkspaceRole.OWNER) >>
+                [Workspace.builder().id(5L).name("Familia").build()]
+        1 * workspaceRepository.saveAll({ it*.name == ["Trabajo"] }) >>
+                [Workspace.builder().id(6L).name("Trabajo").build()]
+        result == [new WorkspaceAdded(5L, "familia"), new WorkspaceAdded(6L, "Trabajo")]
     }
 }
