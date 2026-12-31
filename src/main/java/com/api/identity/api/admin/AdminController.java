@@ -4,6 +4,8 @@ import com.api.identity.dto.admin.AdminSummaryDTO;
 import com.api.identity.dto.admin.AdminUserSummaryDTO;
 import com.api.identity.dto.admin.AdminWorkspaceSummaryDTO;
 import com.api.identity.application.admin.AdminSummaryService;
+import com.api.identity.application.system.ServiceStatusService;
+import com.api.identity.dto.admin.ServiceStatusDTO;
 import com.api.identity.application.users.UserService;
 import com.api.identity.application.workspaces.WorkspaceService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Instant;
 import java.util.List;
 
 @RestController
@@ -27,6 +30,13 @@ public class AdminController {
     private final UserService userService;
     private final WorkspaceService workspaceService;
     private final AdminSummaryService adminSummaryService;
+    private final ServiceStatusService serviceStatusService;
+
+    @Operation(summary = "Estado y versión de cada servicio de la instancia")
+    @GetMapping("/services")
+    public List<ServiceStatusDTO> listServices() {
+        return serviceStatusService.statuses(Instant.now());
+    }
 
     @Operation(
             summary = "Listar todos los usuarios y sus workspaces",

@@ -56,7 +56,7 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.GET,
                                 "/", "/index.html", "/config.js", "/favicon.svg", "/apple-touch-icon.png", "/icons.svg",
                                 "/assets/**", "/apis/**",
-                                "/forbidden", "/household", "/settings", "/users", "/workspaces"
+                                "/forbidden", "/household", "/settings", "/status", "/users", "/workspaces"
                         ).permitAll()
                         .anyRequest().authenticated())
                 .sessionManagement(sess -> sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

@@ -1,5 +1,9 @@
 package com.api.identity.shared.config;
 
+import org.springframework.amqp.core.Binding;
+import org.springframework.amqp.core.BindingBuilder;
+import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitAdmin;
@@ -16,6 +20,21 @@ public class RabbitConfig {
     public static final String ROUTING_KEY_INVITATION_SENT = "identity.invitation.sent";
     public static final String ROUTING_KEY_INVITATION_ACCEPTED = "identity.invitation.accepted";
     public static final String ROUTING_KEY_MEMBER_REMOVED = "identity.member.removed";
+
+    public static final String ROUTING_KEY_HEARTBEAT = "identity.service.heartbeat";
+    public static final String QUEUE_HEARTBEAT = "identity.service.heartbeat";
+
+    private static final int HEARTBEAT_TTL_MILLIS = 45_000;
+
+    @Bean
+    Queue heartbeatQueue() {
+        return QueueBuilder.durable(QUEUE_HEARTBEAT).ttl(HEARTBEAT_TTL_MILLIS).build();
+    }
+
+    @Bean
+    Binding heartbeatBinding(Queue heartbeatQueue, TopicExchange identityTopicExchange) {
+        return BindingBuilder.bind(heartbeatQueue).to(identityTopicExchange).with(ROUTING_KEY_HEARTBEAT);
+    }
 
     @Bean
     public JacksonJsonMessageConverter jackson2JsonMessageConverter(JsonMapper jsonMapper) {
