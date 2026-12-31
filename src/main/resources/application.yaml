@@ -8,7 +8,6 @@ jwt:
   auth:
     converter:
       principle-attribute: email
-      roles-claim: ${OIDC_ROLES_CLAIM:realm_access.roles}
       resource-id: admin-m2
 
 spring:
@@ -19,6 +18,9 @@ spring:
     name: api-identity
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      data-source-properties:
+        createDatabaseIfNotExist: true
   jpa:
     show-sql: false
     hibernate:
@@ -35,13 +37,6 @@ spring:
     multipart:
       max-file-size: 500MB
       max-request-size: 500MB
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: ${OIDC_ISSUER_URL:${KC_URL_REALM}}
-          jwk-set-uri: ${OIDC_JWKS_URL:${spring.security.oauth2.resourceserver.jwt.issuer-uri}/protocol/openid-connect/certs}
-          expected-issuer: ${OIDC_ISSUER_URL:}
   liquibase:
     enabled: true
     change-log: classpath:db/changelog/changelog.yaml

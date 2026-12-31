@@ -1,5 +1,10 @@
 package com.api.identity.unit.security;
 
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import com.api.identity.application.oidc.OidcSettingsService;
+import com.api.identity.dto.oidc.OidcSettings;
 import com.api.identity.shared.config.properties.JwtConverterProperties;
 import com.api.identity.shared.security.JwtAuthenticationConverter;
 import org.junit.jupiter.api.Test;
@@ -41,7 +46,9 @@ class JwtAuthenticationConverterTest {
     }
 
     private static JwtAuthenticationConverter converter(String rolesClaim) {
-        return new JwtAuthenticationConverter(new JwtConverterProperties("email", rolesClaim));
+        var settings = mock(OidcSettingsService.class);
+        when(settings.effective()).thenReturn(new OidcSettings("", "", rolesClaim, "", Map.of()));
+        return new JwtAuthenticationConverter(new JwtConverterProperties("email"), settings);
     }
 
     private List<String> roles(Jwt jwt) {

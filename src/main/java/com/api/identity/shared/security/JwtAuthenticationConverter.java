@@ -1,5 +1,6 @@
 package com.api.identity.shared.security;
 
+import com.api.identity.application.oidc.OidcSettingsService;
 import com.api.identity.shared.config.properties.JwtConverterProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,6 +30,7 @@ public class JwtAuthenticationConverter implements Converter<@NonNull Jwt, @NonN
             new JwtGrantedAuthoritiesConverter();
 
     private final JwtConverterProperties properties;
+    private final OidcSettingsService oidcSettings;
 
     private static final String ROLE_PREFIX = "ROLE_";
 
@@ -62,8 +64,9 @@ public class JwtAuthenticationConverter implements Converter<@NonNull Jwt, @NonN
 
 
     private Collection<? extends GrantedAuthority> extractResourceRoles(Jwt jwt) {
-        if (!(claimAt(jwt, properties.rolesClaim()) instanceof Collection<?> roles)) {
-            log.debug("El claim '{}' no es una lista. No se extraerán roles.", properties.rolesClaim());
+        var rolesClaim = oidcSettings.effective().rolesClaim();
+        if (!(claimAt(jwt, rolesClaim) instanceof Collection<?> roles)) {
+            log.debug("El claim '{}' no es una lista. No se extraerán roles.", rolesClaim);
             return Collections.emptyList();
         }
 

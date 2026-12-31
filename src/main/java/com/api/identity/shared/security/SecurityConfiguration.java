@@ -1,7 +1,7 @@
 package com.api.identity.shared.security;
 
+import com.api.identity.application.oidc.OidcSettingsService;
 import com.api.identity.shared.config.properties.CorsProperties;
-import com.api.identity.shared.config.properties.JwtProperties;
 import lombok.AllArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -14,10 +14,6 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtValidators;
-import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -33,15 +29,15 @@ import java.util.List;
 public class SecurityConfiguration {
 
     private final JwtAuthenticationConverter jwtAuthenticationConverter;
-    private final JwtProperties jwtProperties;
+    private final OidcSettingsService oidcSettings;
     private final CorsProperties corsProperties;
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http, Environment environment) {
         var authOrigin = environment.getProperty("app.web.auth-origin", "");
-        var policy = contentSecurityPolicy(authOrigin.isBlank() ? jwtProperties.issuerUri() : authOrigin);
         http
-                .headers(headers -> headers.contentSecurityPolicy(csp -> csp.policyDirectives(policy)))
+                .headers(headers -> headers.addHeaderWriter((request, response) -> response.setHeader("Content-Security-Policy",
+                        contentSecurityPolicy(authOrigin.isBlank() ? oidcSettings.effective().issuerUrl() : authOrigin))))
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(authorize -> authorize
@@ -54,7 +50,8 @@ public class SecurityConfiguration {
                         .requestMatchers("/actuator/health", "/actuator/info", "/actuator/prometheus", "/actuator/metrics").permitAll()
                         .requestMatchers("/actuator/**").hasRole("ADMIN")
                         .requestMatchers("/v1/admin/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/v1/api-keys/introspect").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/v1/api-keys/introspect", "/v1/setup").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/v1/public/oidc").permitAll()
                         .requestMatchers("/v1/onboarding/**").hasAnyRole("ADMIN", "FAMILY", "GUEST")
                         .requestMatchers(HttpMethod.GET,
                                 "/", "/index.html", "/config.js", "/favicon.svg", "/apple-touch-icon.png", "/icons.svg",
@@ -77,7 +74,7 @@ public class SecurityConfiguration {
                 "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
                 "font-src 'self' https://fonts.gstatic.com",
                 "img-src 'self' data: blob:",
-                "connect-src 'self' " + auth.getScheme() + "://" + auth.getAuthority(),
+                auth.getAuthority() == null ? "connect-src 'self'" : "connect-src 'self' " + auth.getScheme() + "://" + auth.getAuthority(),
                 "frame-ancestors 'none'",
                 "base-uri 'self'",
                 "form-action 'self'",
@@ -106,18 +103,5 @@ public class SecurityConfiguration {
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
-    }
-
-    @Bean
-    public JwtDecoder jwtDecoder() {
-        var decoder = NimbusJwtDecoder
-                .withJwkSetUri(jwtProperties.jwkSetUri())
-                .jwsAlgorithm(SignatureAlgorithm.RS256)
-                .build();
-        var expectedIssuer = jwtProperties.expectedIssuer();
-        if (expectedIssuer != null && !expectedIssuer.isBlank()) {
-            decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(expectedIssuer));
-        }
-        return decoder;
     }
 }

@@ -39,7 +39,8 @@ No está expuesto a internet: lo consumen los otros backends y el frontend de ad
 
 - **Java 25** (JDK; GraalVM para el build nativo) y Gradle (se usa el wrapper `./gradlew`).
 - **Docker**, para MySQL, RabbitMQ y Redis.
-- Un Keycloak accesible (el issuer de los JWT está en `application.yaml`). Keycloak es el valor por defecto: cualquier proveedor OIDC que firme con RS256 sirve configurando `OIDC_ISSUER_URL`, `OIDC_JWKS_URL` y `OIDC_ROLES_CLAIM` (por defecto `realm_access.roles`). Los roles deben llamarse `ROLE_ADMIN`, `ROLE_FAMILY` o `ROLE_GUEST` y el token necesita los claims `email` y `app`. El claim `iss` solo se valida si definís `OIDC_ISSUER_URL`; en ese caso tiene que ser idéntico, incluidos esquema, host y barra final, o responde 401. Conviene definirlo.
+- Un proveedor OpenID Connect que firme con RS256 (Keycloak, por ejemplo). Los roles deben llamarse `ROLE_ADMIN`, `ROLE_FAMILY` o `ROLE_GUEST` y el token necesita los claims `email` y `app`.
+- La configuración OIDC vive en la base: identity imprime `Setup token: ...` en el log y la primera vez que abrís el frontend de identity te pide ese token y el issuer. El claim `iss` de los tokens tiene que ser idéntico a ese issuer. Después se cambia con `PUT /v1/admin/oidc` (`ROLE_ADMIN`). Si un issuer mal cargado te deja afuera, borrá la fila de `oidc_config` y reiniciá para volver al setup.
 
 ### Pasos
 
@@ -141,9 +142,9 @@ Los services inyectan siempre el puerto. `PackageDependencyRulesTest` verifica l
 
 ## Despliegue
 
-La CI también publica `mferrerovilas/identity`: la API y el frontend en un solo contenedor (`Dockerfile.web`). Montá tu propio `/app/web/config.js` con la URL de tu Keycloak. La API manda una CSP que permite hablar con el origen del issuer; si el navegador usa otra URL para Keycloak, ponela en `WEB_AUTH_ORIGIN`.
+La CI también publica `mferrerovilas/identity`: la API y el frontend en un solo contenedor (`Dockerfile.web`). La API manda una CSP que permite hablar con el origen del issuer; si el navegador usa otra URL para Keycloak, ponela en `WEB_AUTH_ORIGIN`.
 
-La CI construye una imagen nativa y la publica. En producción hacen falta, entre otras, las credenciales de MySQL (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`), RabbitMQ, Redis (`REDIS_PORT`) y el issuer de Keycloak; `CORS_ALLOWED_ORIGINS` define el origen del frontend. Revisá `application-prod.yaml` para la lista completa.
+La CI construye una imagen nativa y la publica. En producción hacen falta, entre otras, las credenciales de MySQL (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`), RabbitMQ y Redis (`REDIS_PORT`); `CORS_ALLOWED_ORIGINS` define el origen del frontend. Revisá `application-prod.yaml` para la lista completa.
 
 ## Contribuir
 
