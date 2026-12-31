@@ -56,10 +56,10 @@ logging:
 
 springdoc:
   api-docs:
-    enabled: true
+    enabled: false
   swagger-ui:
     path: /docs
-    enabled: true
+    enabled: false
     disable-swagger-default-url: true
     try-it-out-enabled: true
     operations-sorter: alpha
