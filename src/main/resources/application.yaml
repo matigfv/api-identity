@@ -1,6 +1,9 @@
 server:
   port: ${PORT:8081}
-  forward-headers-strategy: framework
+  request:
+    header:
+      forwarded:
+        strategy: framework
   http2:
     enabled: true
 
