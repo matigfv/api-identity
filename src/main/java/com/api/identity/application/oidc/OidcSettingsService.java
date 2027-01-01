@@ -30,6 +30,7 @@ public class OidcSettingsService {
 
     private static final String DEFAULT_ROLES_CLAIM = "realm_access.roles";
     private static final String DEFAULT_SCOPE = "openid profile email";
+    private static final int MAX_APP_LENGTH = 64;
     private static final int JWKS_TIMEOUT_MS = 5_000;
     private static final int JWKS_MAX_BYTES = 100_000;
 
@@ -61,6 +62,21 @@ public class OidcSettingsService {
                 settings.rolesClaim(), settings.scope(), clients));
         cached = null;
         setupToken = null;
+    }
+
+    public synchronized void putClient(String app, String clientId) {
+        if (!configured()) {
+            throw new BusinessException("OIDC is not configured yet");
+        }
+        if (StringUtils.isBlank(app) || app.length() > MAX_APP_LENGTH) {
+            throw new BusinessException("Invalid app name");
+        }
+        var current = effective();
+        var clients = new HashMap<>(current.clients());
+        clients.put(app, clientId);
+        repository.save(new OidcConfig(OidcConfig.SINGLETON_ID, current.issuerUrl(), current.jwksUrl(),
+                current.rolesClaim(), current.scope(), clients));
+        cached = null;
     }
 
     public synchronized void setup(String token, OidcSettings settings) {

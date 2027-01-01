@@ -128,4 +128,44 @@ class OidcSettingsServiceTest {
         assertThat(service.effective().scope()).isEqualTo("openid profile email");
         assertThat(output.getAll()).doesNotContain("Setup token");
     }
+
+    @Test
+    void addsAClientWithoutTouchingTheRest() {
+        var repository = new InMemory();
+        var service = new OidcSettingsService(repository);
+        service.save(entered);
+
+        service.putClient("eva", "eva-client");
+
+        assertThat(service.effective()).isEqualTo(new OidcSettings(entered.issuerUrl(), entered.jwksUrl(),
+                entered.rolesClaim(), entered.scope(), Map.of("keep", "fe-keep", "eva", "eva-client")));
+    }
+
+    @Test
+    void replacesTheClientOfAnExistingApp() {
+        var service = new OidcSettingsService(new InMemory());
+        service.save(entered);
+
+        service.putClient("keep", "other-keep");
+
+        assertThat(service.effective().clients()).isEqualTo(Map.of("keep", "other-keep"));
+    }
+
+    @Test
+    void refusesToAddAClientBeforeTheFirstSetup() {
+        var repository = new InMemory();
+        var service = new OidcSettingsService(repository);
+
+        assertThatThrownBy(() -> service.putClient("eva", "eva-client")).isInstanceOf(BusinessException.class);
+        assertThat(repository.stored).isNull();
+    }
+
+    @Test
+    void refusesABlankOrOversizedAppName() {
+        var service = new OidcSettingsService(new InMemory());
+        service.save(entered);
+
+        assertThatThrownBy(() -> service.putClient(" ", "x")).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> service.putClient("a".repeat(65), "x")).isInstanceOf(BusinessException.class);
+    }
 }

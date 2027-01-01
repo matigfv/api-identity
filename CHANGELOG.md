@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `PUT /v1/admin/oidc/clients/{app}` (ADMIN) adds or updates one app's Keycloak client without replacing the rest of the OIDC configuration.
 - Responses carry a Content-Security-Policy; `WEB_AUTH_ORIGIN` overrides the allowed Keycloak origin.
 - The API can serve the frontend (`WEB_PATH`), and CI publishes an all-in-one `mferrerovilas/identity` image.
 

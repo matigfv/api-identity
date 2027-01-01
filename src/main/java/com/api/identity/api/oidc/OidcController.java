@@ -1,6 +1,7 @@
 package com.api.identity.api.oidc;
 
 import com.api.identity.application.oidc.OidcSettingsService;
+import com.api.identity.dto.oidc.OidcClientRequest;
 import com.api.identity.dto.oidc.OidcSettings;
 import com.api.identity.dto.oidc.OidcSetupRequest;
 import io.swagger.v3.oas.annotations.Operation;
@@ -10,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -35,6 +37,13 @@ public class OidcController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void setup(@Valid @RequestBody OidcSetupRequest request) {
         settingsService.setup(request.token(), request.settings());
+    }
+
+    @Operation(summary = "Agregar o actualizar el client de una app sin tocar el resto (ROLE_ADMIN)")
+    @PutMapping("/admin/oidc/clients/{app}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void putClient(@PathVariable String app, @Valid @RequestBody OidcClientRequest request) {
+        settingsService.putClient(app, request.clientId());
     }
 
     @Operation(summary = "Cambiar la configuración de OIDC (ROLE_ADMIN)")
